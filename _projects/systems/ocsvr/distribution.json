@@ -1,0 +1,6 @@
+{
+  "standard": true,
+  "files": [
+    { "source": "images", "destination": "images/projects/ocsvr" }
+  ]
+}
