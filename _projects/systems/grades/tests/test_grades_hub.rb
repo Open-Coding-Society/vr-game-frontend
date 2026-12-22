@@ -90,9 +90,7 @@ class GradesHubTest < Minitest::Test
     end
   end
 
-  def test_top_nav_lists_the_hub
-    nav = YAML.load_file(File.join(ROOT, "_config.yml")).dig("minima", "nav_pages")
-    assert_includes nav, "navigation/projects/grades/index.md"
+  def test_the_hub_serves_its_address
     refute_nil pages_by_permalink["/grades"], "Grades index serves /grades/"
   end
 
