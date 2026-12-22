@@ -33,7 +33,7 @@ search_exclude: true
 
 <div id="login-container">
   <div class="signup-card">
-    <h1 id="signupTitle">Sign Up</h1>
+    <h2 id="signupTitle">Sign Up</h2>
     <form id="signupForm" onsubmit="signup(); return false;">
       <p>
         <label>

@@ -2,7 +2,7 @@
 // theme. `session` is a FlaskSession, or a SpringSession on a site that also runs Spring, and
 // `spring` is the Spring backend or null. It is published to assets/js/login/, so the site header's
 // starter passes these and every shared helper it needs.
-export function startNavbarLogin({ session, spring, baseurl, pythonURI, fetchOptions, addLoginReturn, FormatConverter, courseEntry, profileEnabled = true }) {
+export function startNavbarLogin({ session, spring, baseurl, pythonURI, fetchOptions, addLoginReturn, FormatConverter, courseEntry, profileEnabled = true, adminPanelEnabled = false }) {
     const { updateNavigation, updateCourseEntry } = courseNavigation({ baseurl, pythonURI, fetchOptions, courseEntry });
 
     console.log("login.js loaded");
@@ -33,6 +33,7 @@ export function startNavbarLogin({ session, spring, baseurl, pythonURI, fetchOpt
                                 : ''
                             }
                                     ${profileEnabled ? `<a href="${baseurl}/profile">Profile</a>` : ''}
+                                    ${adminPanelEnabled && (data.is_admin || data.is_teacher) ? `<a href="${baseurl}/admin/">Admin panel</a>` : ''}
                                     <a href="${baseurl}/logout">Logout</a>
                                 </div>
                             </div>

@@ -11,8 +11,9 @@ show_reading_time: false
 
 The site shows the OCS VR game, each learner's saved progress and the staff
 admin panel. All of that data comes from the team's Flask backend, vr-backend.
-The team runs no Spring server. While `spring` is `true` in `_config.yml`,
-sign-in, sign-up and logout also call the shared OCS Spring server.
+The team runs no Spring server, so `spring` is `false` in `_config.yml`: signing
+in, signing up and logging out use vr-backend alone, with the same accounts as
+the game.
 
 ## The three repos
 
@@ -78,15 +79,40 @@ and admin panel they rely on.
 | Story Progress Map | `/capstone/ocsvr/story-progress/` | `/api/story_progress`, which vr-backend does not have yet |
 | Unit 4 Resources | `/capstone/ocsvr/resources/` | `/api/resources` |
 | Login, sign up, log out | `/login`, `/signup`, `/logout` | `/api/authenticate`, `/api/user` |
-| Admin panel | Flask's `/users/table2`, `/sections/` and `/persona/` | Flask's own session sign-in |
+| Admin panel | `/admin/` | `/api/admin/accounts`, `/api/user/<uid>/...`, `/api/guest/...`, `/api/section`, `/api/persona` |
 
-The admin panel is a set of Flask templates with their own sign-in, separate
-from the site's. User Management opens and closes the Guest Window, filters
-accounts by status and role, and changes a role, verifies, deactivates,
-deletes and resets the password of an account. Which buttons a row gets
-depends on who is signed in. Sections and Personas list, add, edit and delete.
-On Sections, the add, edit and delete buttons call addresses that vr-backend
-does not have.
+## Admin panel
+
+`/admin/` does what Flask's own pages do (`/users/table2`, `/sections/` and
+`/persona/`), with the site's sign-in. Teachers and Admins find it in the
+account menu. Its three tabs are Accounts, Sections and Personas.
+
+Accounts opens and closes the Guest Window, filters by status and role, and
+changes a role, verifies, deactivates, deletes and resets the password of an
+account. Which buttons a row gets depends on who is signed in:
+`/api/admin/accounts` works that out by the same rules as Flask's page, and
+every request is checked again when it is made. Someone who is not a Teacher or
+Admin sees only their own row, as on Flask's page.
+
+| File | What it does |
+|---|---|
+| `pages/admin.md` | The page and its starter |
+| `js/admin-page.js` | Who is signed in, and the tabs |
+| `js/admin-api.js` | The requests, through Login's `Backend` |
+| `js/admin-elements.js` | The table that searches and sorts, and the dialogs |
+| `js/admin-accounts.js`, `js/admin-sections.js`, `js/admin-personas.js` | One tab each |
+
+## Home page
+
+`index.md` includes `_includes/home.html`, which reads its words, pictures and
+links from `data/home.yml`. The pictures are captured from the running game.
+
+## Tests
+
+```bash
+node --test _projects/systems/ocsvr/tests/*.test.mjs
+bundle exec ruby _projects/systems/ocsvr/tests/test_home.rb
+```
 
 ## Rules that apply
 
