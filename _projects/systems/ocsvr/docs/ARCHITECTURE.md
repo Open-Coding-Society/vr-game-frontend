@@ -76,7 +76,7 @@ and admin panel they rely on.
 | Route Finder | `/capstone/ocsvr/route-finder/` | `/api/route` |
 | Personal Best | `/capstone/ocsvr/personal-best/` | `/api/personalbest` |
 | Story Progress Map | `/capstone/ocsvr/story-progress/` | `/api/story_progress`, which vr-backend does not have yet |
-| Unit 4 Resources | `/capstone/ocsvr/resources/` | `/api/resources`; only ocs_frontend had this page |
+| Unit 4 Resources | `/capstone/ocsvr/resources/` | `/api/resources` |
 | Login, sign up, log out | `/login`, `/signup`, `/logout` | `/api/authenticate`, `/api/user` |
 | Admin panel | Flask's `/users/table2`, `/sections/` and `/persona/` | Flask's own session sign-in |
 
