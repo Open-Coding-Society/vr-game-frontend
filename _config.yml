@@ -34,7 +34,7 @@ google_client_id: "65827797404-ccjleg7jg4g2an8ddpmhnlca4ii2gk8q.apps.googleuserc
 # Profile page and _includes/head-custom.html read it at build time, so when it is false
 # login, logout, the navbar's DM bell and /profile use Flask alone and the analytics tracker
 # isn't loaded. See _projects/systems/login/README.md.
-spring: true
+spring: false
 
 # OCS AI (Open-Coding-Society/OCS-Intelligence): the chat site and student API keys. When set,
 # /profile shows the OCS AI card, which gets the signed-in student's key from <ocs_ai_url>/ocs/key

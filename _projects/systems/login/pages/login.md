@@ -12,7 +12,7 @@ show_reading_time: false
 <div class="login-container">
     <!-- Python Login Form -->
     <div class="login-card">
-        <h1 id="pythonTitle">User Login</h1>
+        <h2 id="pythonTitle">User Login</h2>
         <hr>
         <form id="pythonForm" onsubmit="loginBoth(); return false;">
             <div class="form-group">
@@ -44,7 +44,7 @@ show_reading_time: false
         </form>
     </div>
     <div class="signup-card">
-        <h1 id="signupTitle">Sign Up</h1>
+        <h2 id="signupTitle">Sign Up</h2>
         <hr>
         <!-- Google OAuth Section (initially hidden) -->
         <div id="oauth-verification" style="display: none; text-align: center; margin-bottom: 2rem;">
