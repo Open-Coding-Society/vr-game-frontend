@@ -4,7 +4,7 @@
 
 intro:
   title: "Build a computer and a network with your hands"
-  text: "OCS VR is a game for the Meta Quest 3 that teaches AP CSP Unit 4, computer systems and networks. You pick up the parts, seat them, wire them together and find out what breaks. It also plays on a laptop with a mouse."
+  text: "OCS VR is a game for the Meta Quest that teaches AP CSP Unit 4, computer systems and networks. You pick up the parts, seat them, wire them together and find out what breaks. It also plays on a laptop with a mouse."
   picture:
     file: build-your-own-pc.jpg
     alt: "A finished build in the game: motherboard, processor and memory on the desk mat, three rows of spare parts, and a monitor that reads Desktop ready"
