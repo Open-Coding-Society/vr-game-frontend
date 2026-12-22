@@ -13,7 +13,6 @@ class OcsLandingTest < Minitest::Test
   def setup
     @source = Dir.mktmpdir("ocs-landing-")
     files = {
-      File.join(ROOT, "index.md") => "index.md",
       File.join(ROOT, "_projects/systems/onboarding/index.md") => "navigation/projects/onboarding/index.md",
       File.join(ROOT, "_includes/themes/minima/header.html") => "_includes/themes/minima/header.html",
       File.join(ROOT, "_includes/runners/game.html") => "_includes/runners/game.html",
@@ -27,6 +26,16 @@ class OcsLandingTest < Minitest::Test
       FileUtils.mkdir_p(File.dirname(destination))
       FileUtils.cp(source, destination)
     end
+    # This site's own home page is OCS VR's, so the OCS landing gets a page of its own here.
+    File.write(File.join(@source, "index.md"), <<~PAGE)
+      ---
+      layout: opencs
+      title: Open Coding Society
+      permalink: /
+      ---
+
+      {% include projects/cs-pathway/ocs-home.html %}
+    PAGE
     FileUtils.mkdir_p(File.join(@source, "_layouts"))
     File.write(File.join(@source, "_layouts/opencs.html"),
                '{% include themes/minima/header.html %}<main>{{ content }}</main>')

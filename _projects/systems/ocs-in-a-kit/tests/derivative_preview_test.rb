@@ -48,11 +48,11 @@ class DerivativePreviewTest < Minitest::Test
         FileUtils.mkdir_p(File.dirname(target))
         File.write(target, "---\ntitle: #{title}\npermalink: #{url}\n---\n")
       end
-      FileUtils.mkdir_p(File.join(source, "_includes/projects/cs-pathway"))
+      FileUtils.mkdir_p(File.join(source, "_includes/projects/ocsvr"))
       FileUtils.mkdir_p(File.join(source, "_includes/projects/about"))
       FileUtils.cp(File.join(ROOT, "_projects/lessons/newbies/_includes/about-example.html"),
                    File.join(source, "_includes/projects/about/about-example.html"))
-      File.write(File.join(source, "_includes/projects/cs-pathway/ocs-home.html"), "Pages home")
+      File.write(File.join(source, "_includes/projects/ocsvr/home.html"), "Pages home")
       yield source
     end
   end

@@ -1,0 +1,84 @@
+# The words, pictures and links on the OCS VR home page (_includes/home.html).
+# Pictures are captured from the running game and live in _projects/systems/ocsvr/images/.
+# A picture with a `still` is a moving one: visitors who ask for less motion get the still.
+
+intro:
+  title: "Build a computer and a network with your hands"
+  text: "OCS VR is a game for the Meta Quest that teaches AP CSP Unit 4, computer systems and networks. You pick up the parts, seat them, wire them together and find out what breaks. It also plays on a laptop with a mouse."
+  picture:
+    file: build-your-own-pc.jpg
+    alt: "A finished build in the game: motherboard, processor and memory on the desk mat, three rows of spare parts, and a monitor that reads Desktop ready"
+
+modes:
+  title: "Pick how you want to play"
+  picture:
+    file: choose-how-to-play.jpg
+    alt: "The game's menu, with Free Play, Story Mode and Open World to choose from"
+  items:
+    - name: "Story Mode"
+      text: "Two chapters of tasks in order. One goes from unboxing a PC to building a network, and the other goes inside the internet."
+    - name: "Free Play"
+      text: "Any task, any time. Good for practising the one you got wrong."
+    - name: "Open World"
+      text: "An empty desk, every part and every cable. Build what you like, power it on and see whether it works."
+
+scenes:
+  - title: "Put a PC together"
+    text: "Choose a motherboard, processor, memory, drive, graphics card and power supply. A part that doesn't fit is turned away. If the power supply is too small the PC won't start, and the monitor tells you why."
+    picture:
+      file: connect-the-cables.jpg
+      alt: "The back of a PC tower turned towards the player, with HDMI, keyboard and mouse cables waiting on the desk"
+  - title: "Wire a network, then break it"
+    text: "Join two computers, add a switch and a router, and watch the packets go. Then a cable fails, and you find out whether your network has another way round."
+    picture:
+      file: open-world-network.jpg
+      alt: "Two computers on the desk, each cabled to a network switch between them"
+
+missions:
+  title: "What's in the game"
+  text: "There are 30 tasks in six modules. Every one except the first practice task is scored on your mistakes."
+  modules:
+    - name: "Set up a pre-built PC"
+      tasks: 4
+      covers: "Unboxing, cables, power and getting online"
+    - name: "Build a Computer"
+      tasks: 9
+      covers: "What each part does, assembly, CPU and GPU work, finding a fault"
+    - name: "Build Challenges"
+      tasks: 3
+      covers: "Hitting a target on a budget of $400, $800 or $1,500"
+    - name: "Build a Network"
+      tasks: 9
+      covers: "Switches, routers, packets, failures, redundancy, a server rack"
+    - name: "The Internet"
+      tasks: 3
+      covers: "Packets, IP addresses and DNS, routing around a broken path"
+    - name: "Parallel Computing"
+      tasks: 2
+      covers: "Fault tolerance and splitting one job across servers"
+
+progress:
+  title: "Your scores are here too"
+  text: "Sign in to the game and to this site with the same account. Each scored task you finish while signed in is saved with its score, time and tries, and teachers can look up a student."
+  links:
+    - title: "My progress"
+      text: "Your best score and time on each mission"
+      url: /capstone/ocsvr/progress/
+    - title: "Personal best"
+      text: "How far you've come since your first run"
+      url: /capstone/ocsvr/personal-best/
+    - title: "PC Build Checker"
+      text: "Pick six parts and see whether they work together"
+      url: /capstone/ocsvr/pc-builder/
+    - title: "Route Finder"
+      text: "Break some cables and see which way a packet goes"
+      url: /capstone/ocsvr/route-finder/
+
+team:
+  title: "Who makes it"
+  text: "OCS VR is a student capstone in Open Coding Society, by Aryan Malik, Aaditya Prem, Kashyap T and Jake R, with Yash Patil as mentor. The game is open source under the MIT license."
+  links:
+    - title: "About the project"
+      url: /capstone/ocsvr/
+    - title: "Get the game's code"
+      url: https://github.com/Open-Coding-Society/vr-game

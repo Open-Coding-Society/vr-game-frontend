@@ -1,10 +1,11 @@
 ---
 layout: opencs
 hide: true
-title: Open Coding Society
-description: Learn to code, build with others, and create projects that matter.
+title: OCS VR
+description: A VR game for the Meta Quest 3 that teaches AP CSP Unit 4. Build a computer and a network with your hands.
 permalink: /
+full_width: true
 regenerate: true
 ---
 
-{% include projects/cs-pathway/ocs-home.html %}
+{% include projects/ocsvr/home.html %}
