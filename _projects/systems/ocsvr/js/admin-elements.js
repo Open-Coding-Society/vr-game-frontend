@@ -97,11 +97,14 @@ export class AdminTable {
       else heading.removeAttribute('aria-sort');
     });
     const found = sortedRows(matchingRows(this.#rows, this.#columns, this.#search.value), this.#columns[index], descending);
+    // The table is empty for a moment while its rows change, which would move a page scrolled down past it.
+    const { scrollX, scrollY } = window;
     this.#body.replaceChildren(...found.map((row) => make('tr', {}, ...this.#columns.map((column) => (
       make('td', {}, column.show ? column.show(row) : String(column.text(row) ?? ''))
     )))));
     if (!found.length) this.#body.append(make('tr', {}, make('td', { colSpan: this.#columns.length }, this.#empty)));
     this.#count.textContent = `Showing ${found.length} of ${this.#rows.length}`;
+    window.scrollTo(scrollX, scrollY);
   }
 }
 

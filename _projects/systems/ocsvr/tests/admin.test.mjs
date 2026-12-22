@@ -88,3 +88,15 @@ test("a failure says the backend's reason, its status, or that it can't be reach
   assert.equal(await failure({ status: 502, body: '<html>' }), 'The backend answered 502.');
   assert.equal(await failure({ status: 0 }), "Can't reach the OCS VR backend right now.");
 });
+
+test('only a 401 means nobody is signed in: a refused change is a 403', async () => {
+  const signedOutAfter = async (status) => {
+    let signedOut = 0;
+    const api = new AdminApi({ flask: fakeFlask(Object.assign(new Error('technical'), { status })), onSignedOut: () => { signedOut += 1; } });
+    await assert.rejects(api.accounts());
+    return signedOut;
+  };
+  assert.equal(await signedOutAfter(401), 1);
+  assert.equal(await signedOutAfter(403), 0);
+  assert.equal(await signedOutAfter(0), 0);
+});

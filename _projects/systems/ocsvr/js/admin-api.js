@@ -2,16 +2,23 @@
 // JSON and rejects with an Error whose message is ready to show.
 export class AdminApi {
   #flask;
+  #onSignedOut;
 
-  /** @param {{flask: object}} options flask is Login's Backend for vr-backend */
-  constructor({ flask }) {
+  /**
+   * @param {object} options
+   * @param {object} options.flask Login's Backend for vr-backend
+   * @param {Function} [options.onSignedOut] called when a request is refused because nobody is signed in any more
+   */
+  constructor({ flask, onSignedOut = () => {} }) {
     this.#flask = flask;
+    this.#onSignedOut = onSignedOut;
   }
 
   async #request(method, path, body) {
     try {
       return await this.#flask.request(path, { method, body });
     } catch (error) {
+      if (error.status === 401) this.#onSignedOut();
       const reason = error.status ? error.body?.message || `The backend answered ${error.status}.` : "Can't reach the OCS VR backend right now.";
       throw new Error(reason, { cause: error });
     }

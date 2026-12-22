@@ -13,19 +13,20 @@ const TABS = Object.freeze([
   { name: 'personas', title: 'Personas', Tab: PersonasTab },
 ]);
 
-const isSignedOut = (error) => [401, 403].includes(error.cause?.status);
-
 export async function startAdminPage({ root, flask, baseurl }) {
-  const api = new AdminApi({ flask });
-  const showLogin = () => root.replaceChildren(make('p', { className: 'ocs__text', role: 'status' },
-    'Log in to see the admin panel. ', make('a', { href: `${baseurl}/login` }, 'Log in')));
+  // Also when a sign-in ends while the panel, or one of its dialogs, is open.
+  function showLogin() {
+    document.querySelectorAll('.ocsvr-admin dialog').forEach((dialog) => dialog.close());
+    root.replaceChildren(make('p', { className: 'ocs__text', role: 'status' },
+      'Log in to see the admin panel. ', make('a', { href: `${baseurl}/login` }, 'Log in')));
+  }
+  const api = new AdminApi({ flask, onSignedOut: showLogin });
 
   let person;
   try {
     person = await api.signedInPerson();
   } catch (error) {
-    if (isSignedOut(error)) showLogin();
-    else root.replaceChildren(make('p', { className: 'ocs__text', role: 'status' }, error.message));
+    if (error.cause?.status !== 401) root.replaceChildren(make('p', { className: 'ocs__text', role: 'status' }, error.message));
     return;
   }
 
@@ -38,16 +39,13 @@ export async function startAdminPage({ root, flask, baseurl }) {
     ? [make('div', { className: 'ocs__banner ocs__banner--toast' }, make('p', { className: 'ocs__banner-text' }, text))]
     : []));
 
-  // Loading draws the rows again. The page is put back where it was, and the button that had the keyboard's
-  // focus is found by its name.
+  // Loading draws the buttons again, so the one that had the keyboard's focus is found by its name.
   async function reload() {
-    const label = document.activeElement?.getAttribute('aria-label');
-    const hadFocus = panel.contains(document.activeElement);
-    const { scrollX, scrollY } = window;
+    const nameOf = (element) => element.getAttribute('aria-label') ?? element.textContent;
+    const focused = panel.contains(document.activeElement) ? nameOf(document.activeElement) : null;
     await current.load();
-    window.scrollTo(scrollX, scrollY);
-    if (!hadFocus || panel.contains(document.activeElement)) return;
-    const again = [...panel.querySelectorAll('button')].find((element) => label && element.getAttribute('aria-label') === label);
+    if (focused === null || panel.contains(document.activeElement)) return;
+    const again = [...panel.querySelectorAll('button:enabled')].find((element) => nameOf(element) === focused);
     (again ?? panel).focus({ preventScroll: true });
   }
 
@@ -58,9 +56,7 @@ export async function startAdminPage({ root, flask, baseurl }) {
       await reload();
       say(done);
     } catch (error) {
-      // A sign-in can end while the panel is open. A refused change is also a 403, so only a 401 means that.
-      if (error.cause?.status === 401) showLogin();
-      else say(error.message);
+      say(error.message);
     }
   }
 

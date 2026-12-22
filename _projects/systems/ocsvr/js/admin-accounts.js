@@ -81,7 +81,7 @@ export class AccountsTab {
     const minutes = make('input', {
       className: 'ocs__input', id: 'admin-guest-minutes', type: 'number', min: 1, max: longest, value: Math.min(60, longest),
     });
-    const close = button('Close', '', () => this.#run(() => this.#api.closeGuestWindow(), 'The Guest Window is closed.'));
+    const close = button('Close', '', () => this.#run(() => this.#api.closeGuestWindow(), 'The Guest Window is closed.'), 'the Guest Window');
     close.disabled = !closesAt;
     this.#guestWindow.replaceChildren(
       make('h2', { className: 'ocs__section-title' }, 'Guest Window'),
@@ -91,7 +91,7 @@ export class AccountsTab {
       make('div', { className: 'ocsvr-admin__row' },
         make('div', { className: 'ocs__field' },
           make('label', { className: 'ocs__label', htmlFor: minutes.id }, `Minutes to open for (up to ${longest})`), minutes),
-        button('Open', 'alert-green fill', () => this.#run(() => this.#api.openGuestWindow(Number(minutes.value)), 'The Guest Window is open.')),
+        button('Open', 'alert-green fill', () => this.#run(() => this.#api.openGuestWindow(Number(minutes.value)), 'The Guest Window is open.'), 'the Guest Window'),
         close,
         button('Disable all guests now', 'alert-red', () => {
           if (!window.confirm('Close the Guest Window and make every guest inactive now?')) return;
