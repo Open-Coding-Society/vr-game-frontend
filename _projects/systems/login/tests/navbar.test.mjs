@@ -48,7 +48,7 @@ function fakePage() {
 // browser's localStorage already holds, and `classes` is Flask's list of the student's classes.
 // Everything printed to the console while the navbar starts is kept in `printed`: the navbar's
 // own logs, and those of the session it was given, which runs outside the vm.
-async function startNavbar({ session, spring = null, preferences, saved = {}, classes = [], courseEnabled = true, profileEnabled = true }) {
+async function startNavbar({ session, spring = null, preferences, saved = {}, classes = [], courseEnabled = true, profileEnabled = true, adminPanelEnabled = false }) {
   const page = fakePage();
   const theme = { applied: [], resets: 0, applyPreferences(prefs) { this.applied.push(prefs); }, resetPreferences() { this.resets += 1; } };
   const window = { location: { href: 'https://site.test/preview/' }, SitePreferences: theme };
@@ -75,7 +75,7 @@ async function startNavbar({ session, spring = null, preferences, saved = {}, cl
       session, spring, baseurl: '/preview', pythonURI: 'http://flask.test', fetchOptions: {},
       addLoginReturn: (...args) => returns.push(args), FormatConverter,
       courseEntry: courseEnabled ? { savedCourse: () => null, selectEntryCourse: (classes, saved, fallback) => fallback, courseEntryUrl: (base, course) => `${base}/navigation/courses/${course}/` } : null,
-      profileEnabled,
+      profileEnabled, adminPanelEnabled,
     });
     for (const listener of page.listeners.DOMContentLoaded) listener();
     await new Promise((resolve) => setTimeout(resolve));
@@ -99,6 +99,19 @@ test('a Flask-only navbar shows the account menu and never asks Spring', async (
   assert.deepEqual(menu.added, []);
   assert.deepEqual(flask.calls, ['GET /api/id']);
   assert.deepEqual(fetched.map(({ url }) => url), ['http://flask.test/api/user/class']);
+});
+
+test('only a Teacher or Admin gets the admin panel in the menu, on a site that has one', async () => {
+  const menuFor = async (person, adminPanelEnabled) => {
+    const flask = fakeBackend({ 'GET /api/id': { ...ada, ...person } });
+    const { loginArea } = await startNavbar({ session: new FlaskSession({ flask }), adminPanelEnabled });
+    return loginArea.innerHTML;
+  };
+  const link = /href="\/preview\/admin\/">Admin panel</;
+  assert.match(await menuFor({ is_admin: true }, true), link);
+  assert.match(await menuFor({ is_teacher: true }, true), link);
+  assert.doesNotMatch(await menuFor({}, true), link);
+  assert.doesNotMatch(await menuFor({ is_admin: true }, false), link);
 });
 
 test('a site without Courses or Profile avoids their navigation and enrollment request', async () => {

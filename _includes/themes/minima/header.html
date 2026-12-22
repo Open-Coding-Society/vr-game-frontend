@@ -60,12 +60,14 @@
         import { createSession } from '{{ site.baseurl }}/assets/js/login/session.js';
         import { startNavbarLogin } from '{{ site.baseurl }}/assets/js/login/navbar-login.js';
 
+        {% assign admin_panel = site.pages | where: "path", "navigation/projects/ocsvr/admin.md" | first %}
         const backends = createBackends({ pythonURI, javaURI, fetchOptions, springEnabled });
         startNavbarLogin({
             session: createSession(backends), spring: backends.spring,
             baseurl, pythonURI, fetchOptions, addLoginReturn, FormatConverter,
             courseEntry: {% if site.courses_enabled != false %}{ savedCourse, selectEntryCourse, courseEntryUrl }{% else %}null{% endif %},
             profileEnabled: {% if site.profile_enabled == false %}false{% else %}true{% endif %},
+            adminPanelEnabled: {% if admin_panel %}true{% else %}false{% endif %},
         });
     </script>
     {% if site.messages_enabled != false %}<script type="module" src="{{ site.baseurl }}/assets/js/api/dm-notifications.js"></script>{% endif %}
