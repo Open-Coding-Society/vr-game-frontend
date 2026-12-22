@@ -81,6 +81,11 @@ class OcsVrHomeTest < Minitest::Test
     end
   end
 
+  def test_the_menu_lists_only_the_capstone_page
+    menu = YAML.load_file(File.join(ROOT, "_config.yml")).dig("minima", "nav_pages")
+    assert_equal ["navigation/projects/capstone/capstone.md"], menu
+  end
+
   def test_the_task_count_in_the_text_matches_the_table
     modules = HOME["missions"]["modules"]
     assert_includes HOME["missions"]["text"], "#{modules.sum { |entry| entry['tasks'] }} tasks"

@@ -9,6 +9,8 @@ class OcsLandingTest < Minitest::Test
   ROOT = File.expand_path("../../../..", __dir__)
   PROJECT = File.expand_path("..", __dir__)
   COURSES = File.join(ROOT, "_projects/systems/courses/data")
+  # A course site's menu. This site's own (nav_pages in _config.yml) has no course pages.
+  MENU = { "nav_pages" => %w[navigation/projects/onboarding/index.md navigation/projects/courses/course.md] }.freeze
 
   def setup
     @source = Dir.mktmpdir("ocs-landing-")
@@ -67,7 +69,7 @@ class OcsLandingTest < Minitest::Test
       "source" => @source, "destination" => File.join(@source, "_site"),
       "layouts_dir" => File.join(@source, "_layouts"),
       "config" => [], "plugins" => [], "quiet" => true, "baseurl" => "/preview",
-      "minima" => @config.fetch("minima"), "landing" => landing
+      "minima" => MENU, "landing" => landing
     ))
     site.process
     @html = File.read(File.join(@source, "_site/index.html"))

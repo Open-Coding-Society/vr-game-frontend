@@ -161,10 +161,6 @@ minima:
     - { platform: x, user_url: "https://x.com/Open_Coding" }
     - { platform: youtube, user_url: "https://www.youtube.com/@OpenCodingSociety" } 
   nav_pages:
-    - navigation/projects/onboarding/index.md
-    - navigation/projects/courses/course.md
-    - navigation/projects/topics/topics.md
-    - navigation/projects/grades/index.md
     - navigation/projects/capstone/capstone.md
 
 # Independent of the top menu; cards appear only when their destination is published.
