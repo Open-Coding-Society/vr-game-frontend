@@ -1,0 +1,184 @@
+// Layout for lesson feedback (_projects/systems/lesson-feedback/). No colors: the
+// rating squares and the chart's steps are the grammar's ocs__rating element
+// (_sass/open-coding/elements/ratings/), and everything else uses the theme tokens,
+// so both follow the student's theme.
+//
+// The build copies this folder to _sass/projects/lesson-feedback/, and
+// _sass/projects/_all.scss pulls it into the site-wide stylesheet, so every
+// selector is scoped: the forms under [data-lesson-feedback], the Teacher
+// Dashboard's summary under .lesson-summary.
+//
+// The project Makefile also compiles this file on its own, as
+// assets/css/projects/lesson-feedback/main.scss, without the site stylesheet's
+// imports, so it imports the mixins it uses (surface) itself.
+
+@import "open-coding/mixins/variables";
+@import "open-coding/mixins/panel";
+
+// ---- The lesson step (Ratings tab) and the submission step (Submit Assignment)
+
+#microblog-ratings-panel {
+  margin-top: 0.75rem;
+}
+
+[data-lesson-feedback] {
+  .ocs__stack {
+    display: grid;
+    gap: 0.75rem;
+  }
+
+  .ocs__text {
+    margin: 0;
+  }
+
+  textarea.ocs__input {
+    min-height: 56px;
+    resize: vertical;
+  }
+
+  textarea[aria-invalid="true"] {
+    outline: 2px solid var(--pref-accent-color);
+    outline-offset: 2px;
+  }
+}
+
+// ---- Teacher Dashboard: the Lesson Summary chart (lesson-feedback-summary.js)
+//
+// Each segment and legend swatch is an ocs__rating-step: one accent ramp, faint for
+// 1 Poor to full for 5 Excellent, from the theme. Every segment also has a hover
+// label and the card has a table view, so nothing depends on color alone.
+
+.lesson-summary__chart {
+  position: relative;
+  margin: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.lesson-summary__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.85rem;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+}
+
+.lesson-summary__swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+
+.lesson-summary__rows {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.lesson-summary__row {
+  display: grid;
+  // The label column fits the longest label ("Presentation/Engagement") without breaking it.
+  grid-template-columns: max-content minmax(8rem, 1fr) 3rem;
+  align-items: center;
+  gap: 0.75rem;
+
+  @media (max-width: 480px) {
+    grid-template-columns: minmax(0, 1fr) 3rem;
+
+    .lesson-summary__label {
+      grid-column: 1 / -1;
+    }
+  }
+}
+
+.lesson-summary__label {
+  font-size: 0.9rem;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+.lesson-summary__average {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+// The centre line marks the middle of the neutral rating.
+.lesson-summary__track {
+  position: relative;
+  height: 24px;
+
+  &::after {
+    content: "";
+    position: absolute;
+    top: -3px;
+    bottom: -3px;
+    left: 50%;
+    width: 1px;
+    background: currentColor;
+    opacity: 0.45;
+  }
+}
+
+// Touching segments are separated by a 2px border in the surface color.
+.lesson-summary__segment {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  border-right: 2px solid var(--panel);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  cursor: default;
+
+  &:first-child {
+    border-radius: 4px 0 0 4px;
+  }
+
+  &:last-of-type {
+    border-right: none;
+    border-radius: 0 4px 4px 0;
+  }
+
+  &:only-of-type {
+    border-radius: 4px;
+  }
+
+  &:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
+}
+
+.lesson-summary__tooltip {
+  @include surface($radius: 6px, $padding: 0.3rem 0.5rem, $border: var(--field-border, var(--ui-border)));
+  position: absolute;
+  z-index: 2;
+  margin: 0;
+  transform: translate(-50%, calc(-100% - 6px));
+  font-size: 0.8rem;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.lesson-summary__table summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+// Two classes, to win over the shared .ocs__modal-card width.
+.ocs__modal-card.lesson-summary-modal {
+  // Not min(): Ruby Sass evaluates it itself and rejects the mixed units.
+  width: 720px;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+}

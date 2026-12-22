@@ -1,0 +1,246 @@
+
+# Site-wide settings
+# ------------------
+#
+# title: Your awesome title
+#
+# author:
+#   name: GitHub User
+#   email: your-email@domain.com
+#
+# The `>` after `description:` means to ignore line-breaks until next key. If
+#   you wish to omit the line-break after the end of text, use `>-` instead.
+# description: >
+#   Write an awesome description for your new site here. You can edit this line
+#   in _config.yml. It will appear in your document head meta (for Google search
+#   results) and in your feed.xml site description.
+
+title: Open Coding 
+description: "Class of 2026"
+owner_name: Open Coding Society 
+github_username: open-coding-society 
+github_repo: "pages"
+baseurl: ""
+future: true
+default_course: csse
+
+# Single source of truth for the Google OAuth client id -- assets/js/api/config.js's
+# GOOGLE_CLIENT_ID and login.md's #g_id_onload data-client_id both pull from this at
+# build time via Liquid, so the two can never drift out of sync with each other again.
+google_client_id: "65827797404-ccjleg7jg4g2an8ddpmhnlca4ii2gk8q.apps.googleusercontent.com"
+
+# Whether this site runs Spring next to Flask: true for OCS for Education (Flask + Spring),
+# false for OCS for Business (Flask only). assets/js/api/config.js's springEnabled, the
+# Profile page and _includes/head-custom.html read it at build time, so when it is false
+# login, logout, the navbar's DM bell and /profile use Flask alone and the analytics tracker
+# isn't loaded. See _projects/systems/login/README.md.
+spring: true
+
+# OCS AI (Open-Coding-Society/OCS-Intelligence): the chat site and student API keys. When set,
+# /profile shows the OCS AI card, which gets the signed-in student's key from <ocs_ai_url>/ocs/key
+# and links to the chat. Leave it out on sites that don't use OCS AI.
+ocs_ai_url: https://ai.opencodingsociety.com
+
+# Events (_projects/systems/events/README.md): site defaults that each event's front matter can
+# override. start_time and end_time are wall-clock times in timezone; keep it the same as Flask's
+# Event Service default time zone (the build checks it against the tz database). features is what
+# an event turns on when its own features block leaves a key out. page_size is how many cards
+# /events/ shows at a time (6 fills two rows of three). join_url is where the Join Us button
+# goes; leave it out for no button.
+events:
+  timezone: America/Los_Angeles
+  join_url: /signup
+  page_size: 6
+  features:
+    microblog: true
+    registration: false
+    attendance: false
+    gallery: false
+
+# How far ahead the calendar ticker on course homes looks (Courses' ocs_calendar_ticker.html):
+# events from today through the school_days_ahead-th school day, or days_ahead days on a site
+# without a school calendar. An event's own Ticker alert on the calendar page ("Alert: N days
+# before" in its description) overrides that, reaching at most alert_limit_days ahead.
+calendar_ticker:
+  school_days_ahead: 5
+  days_ahead: 7
+  alert_limit_days: 30
+
+# Video calls (/calls/, _projects/systems/calls/): a group's, DM's or course's call, with Messages'
+# Call link. Needs the site's Spring to have calls.enabled=true and a Galène server; a site with
+# spring: false never shows them. See _projects/systems/calls/README.md.
+calls:
+  enabled: true
+
+# Build settings
+# --------------
+#
+# If you wish to use the gem-version of Minima with or without a Gemfile, use
+#   the following setting:
+# theme: minima
+#
+# **OR** if you wish to use the theme directly from the GitHub repository by
+#   bypassing a Gemfile, use the following setting instead.
+#   It is best that you lock to a particular commit and update if uptream changes
+#   do not affect your site adversely.
+# remote_theme: jekyll/minima@d4d779a
+#
+# Minima requires the following plugins:
+# plugins:
+#  - jekyll-feed
+#  - jekyll-seo-tag
+#
+# Uncomment the following setting if you wish to disable deprecation warnings
+#   from newer versions of sass converter. Adapt as required.
+# sass:
+#   quiet_deps: true
+#   silence_deprecations: [import]
+incremental: true
+encoding: utf-8
+
+remote_theme: jekyll/minima
+plugins:
+  - jekyll-remote-theme
+  - jekyll-include-cache
+
+# Minima-specific settings (applicable to Minima v3 and above only)
+# -----------------------------------------------------------------
+#
+#  *All described config keys below should be nested under the top-level
+#   `minima` key.*
+#
+# minima:
+#   Minima skin selection. Available skins are:
+#     * classic            Default, light color scheme.
+#     * dark               Dark variant of the classic skin.
+#     * auto               Adaptive skin based on the classic and dark skins.
+#     * solarized-light    Light variant of solarized color scheme.
+#     * solarized-dark     Dark variant of solarized color scheme.
+#     * solarized          Adaptive skin for solarized color scheme skins.
+#   skin: auto
+#
+#   Specific pages for site navigation.
+#     If you wish to link only specific pages in the site-navigation, use this
+#     and list the `path` property (as represented via Liquid) of the pages in
+#     the order they should be rendered.
+#   nav_pages:
+#     - about.md
+#
+#   Set to `true` to show excerpts on the homepage.
+#   show_excerpts: false
+#
+#   Minima date format.
+#     The default value is "%b %d, %Y" (e.g. Nov 14, 2023).
+#     Refer to https://shopify.github.io/liquid/filters/date/ for valid values
+#   date_format: "%b-%d-%Y"
+#
+#   Social Media Links.
+#     Renders icons via Font Awesome Free webfonts CDN, based on ordered list of
+#     entries. Valid entry keys:
+#       * title    Tooltip rendered on hovering over icon.
+#       * icon     Font Awesome icon id. `github` corresponds to `fa-github`.
+#       * url      Full URL of social profile.
+#   social_links:
+#     - title: Minima Theme repository at GitHub
+#       icon: github
+#       url: "https://github.com/jekyll/minima"
+#     - title: Jekyll at X (formerly Twitter)
+#       icon: x-twitter
+#       url: "https://x.com/jekyllrb"
+#
+#   Hide syndication feed subscription link.
+#     RSS / Atom feed link is always rendered as the last item of social-links
+#     list. Set below key to `true` to not have the link to feed rendered as
+#     part of social-links list.
+#   hide_site_feed_link: false
+
+minima:
+  skin: dark
+  social_links:
+    - { platform: github, user_url: "https://github.com/open-coding-society" }
+    - { platform: x, user_url: "https://x.com/Open_Coding" }
+    - { platform: youtube, user_url: "https://www.youtube.com/@OpenCodingSociety" } 
+  nav_pages:
+    - navigation/projects/onboarding/index.md
+    - navigation/projects/courses/course.md
+    - navigation/projects/topics/topics.md
+    - navigation/projects/grades/index.md
+    - navigation/projects/capstone/capstone.md
+
+# Independent of the top menu; cards appear only when their destination is published.
+landing:
+  cards:
+    - title: Onboarding
+      page: navigation/projects/onboarding/index.md
+      icon: fa-compass
+      description: Start here. Set up your identity, discover your tools, and get ready to learn through playful challenges.
+      action: Get started
+    - title: Courses
+      page: navigation/projects/courses/course.md
+      icon: fa-graduation-cap
+      description: Follow CSSE, CSP, CSA, or CSH through announcements, weekly lessons, and project milestones.
+      action: Find your course
+    - title: Topics
+      page: navigation/projects/topics/topics.md
+      icon: fa-magnifying-glass
+      description: Follow your curiosity. Search lessons and coding references by subject, beyond a single course.
+      action: Explore topics
+    - title: Capstone
+      page: navigation/projects/capstone/capstone.md
+      icon: fa-lightbulb
+      description: See what students create. Explore team projects, play their games, and find inspiration for your own work.
+      action: Discover projects
+    - title: Grades
+      page: navigation/projects/grades/index.md
+      icon: fa-chart-line
+      description: Submit your work, read feedback, and reflect on your progress. Teachers can manage lessons and submissions.
+      action: Review your progress
+    - title: Calendar
+      page: navigation/projects/calendar/index.md
+      icon: fa-calendar-days
+      description: Keep track of your events, assignments, and course activities.
+      action: Open calendar
+    - title: Events
+      page: navigation/projects/events/index.md
+      icon: fa-calendar
+      description: Discover community events, showcases, and opportunities to share what you have built.
+      action: See events
+    - title: Messages
+      page: navigation/projects/messages/dm.md
+      icon: fa-comments
+      description: Connect with classmates and project teams. Share ideas, code, and files in one conversation.
+      action: Join the conversation
+    - title: Profile
+      page: navigation/projects/profile/index.md
+      icon: fa-user
+      description: Make this space yours. Manage your account, choose your courses, and reflect on your skills.
+      action: Set up your profile
+    - title: Game Builder
+      page: navigation/projects/gamebuilder/index.md
+      icon: fa-gamepad
+      description: Turn an idea into a playable game. Experiment with code, characters, and your own game worlds.
+      action: Build a game
+    - title: UI Builder
+      page: navigation/projects/ui-builder/editor.md
+      icon: fa-window-maximize
+      description: Design a page with reusable blocks, preview the result, and explore the code behind your interface.
+      action: Build a page
+    - title: Help Desk
+      page: navigation/projects/help-desk/help-desk.md
+      icon: fa-circle-question
+      description: Find guidance when you are stuck and take the next step in your coding journey.
+      action: Find help
+
+# Sources below are published by the registered-project and conversion pipeline,
+# not directly by Jekyll.
+exclude:
+# Jekyll defaults
+  - vendor
+# Custom excludes
+  - Makefile
+  - _notebooks
+  - _docx
+  - _projects
+  - venv
+  - blueprints_capstone
+# Note: / auto-excluded by Jekyll (underscore prefix)

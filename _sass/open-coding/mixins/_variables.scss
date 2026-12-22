@@ -1,0 +1,167 @@
+/**
+ * Design System Variables
+ * Centralized spacing, sizing, and breakpoint constants
+ * Use these throughout SCSS files for consistency
+ */
+
+// ===========================
+// Spacing Scale
+// ===========================
+$spacing-xl: 30px;
+$spacing-lg: 20px;
+$spacing-md: 15px;
+$spacing-sm: 12px;
+$spacing-xs: 10px;
+$spacing-xxs: 8px;
+$spacing-xxxs: 6px;
+
+// ===========================
+// Border Radius Scale
+// ===========================
+$radius-xl: 16px;
+$radius-lg: 12px;
+$radius-md: 10px;
+$radius-sm: 8px;
+$radius-xs: 6px;
+$radius-xxs: 4px;
+$radius-pill: 999px; // fully round ends: a pill, a badge, a progress bar
+
+// ===========================
+// Font Size Scale
+// ===========================
+// Desktop sizes
+$text-xxl: 22px;
+$text-xl: 18px;
+$text-lg: 16px;
+$text-md: 14px;
+$text-sm: 12px;
+$text-xs: 10px;
+$text-xxs: 9px;
+
+// Mobile scale factor
+$mobile-text-scale: 0.8;
+
+// ===========================
+// Responsive Breakpoints
+// ===========================
+$breakpoint-mobile: 768px;
+$breakpoint-tablet: 1024px;
+$breakpoint-desktop: 1440px;
+
+// ===========================
+// Z-Index Scale
+// ===========================
+$z-base: 1;
+$z-dropdown: 100;
+$z-sticky: 500;
+$z-fixed: 1000;
+$z-modal-backdrop: 9999;
+$z-modal: 10000;
+$z-tooltip: 10001;
+
+// ===========================
+// Transition Speeds
+// ===========================
+$transition-fast: 0.15s;
+$transition-base: 0.2s;
+$transition-slow: 0.3s;
+
+// Motion
+// ===========================
+// Curves and durations for the motion grammar (elements/motion, mixins/_motion.scss). Short
+// durations above stay for hovers and colour changes; these are for presses, things that enter,
+// leave or travel, and the room screens' scenes. elements/motion mirrors them as --ocs-* custom
+// properties for the call kit and view transitions.
+$ease-out: cubic-bezier(0.23, 1, 0.32, 1);     // enters, answers a press
+$ease-in-out: cubic-bezier(0.77, 0, 0.175, 1); // crosses the screen
+$ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);  // toasts and sheets
+// Springs as linear() curves; write the cubic-bezier fallback on the line before, for browsers
+// that don't know linear().
+$ease-settle: linear(0, 0.0046 1.2%, 0.0195 2.5%, 0.0459 4%, 0.0841 5.7%, 0.1627 8.5%, 0.3625 15%, 0.4549 18.2%, 0.5474 21.7%, 0.6283 25.2%, 0.6944 28.5%, 0.7531 32%, 0.8038 35.7%, 0.8467 39.5%, 0.8874 44.2%, 0.9197 49.2%, 0.945 54.7%, 0.9644 60.8%, 0.9876 75.5%, 1);
+$ease-snap: linear(0, 0.0068 1.5%, 0.0255 3%, 0.0574 4.7%, 0.1029 6.5%, 0.1981 9.7%, 0.4277 16.5%, 0.5291 19.7%, 0.626 23%, 0.7109 26.3%, 0.7796 29.5%, 0.837 32.7%, 0.886 36%, 0.9262 39.5%, 0.9602 43.5%, 0.9844 47.7%, 1.0014 52.3%, 1.0112 57.5%, 1.0147 68.5%, 1);
+$transition-press: 0.12s;
+$motion-flap: 0.28s;
+$motion-shuffle: 0.07s;
+$motion-land: 0.32s;
+$motion-swap-out: 0.24s;
+$motion-swap-in: 0.32s;
+$motion-travel: 0.42s;
+$motion-settle: 0.52s;
+$motion-scene: 0.56s;
+$motion-scene-out: 0.42s;
+$motion-reveal: 0.6s;
+$motion-fresh: 1.2s;
+$motion-tick: 1s;
+$motion-stagger: 40ms;
+$motion-stagger-flap: 30ms;
+$motion-stagger-scene: 60ms;
+$motion-rise: 0.25em;
+$motion-rise-scene: 0.5em;
+$motion-press-scale: 0.97;
+$motion-enter-scale: 0.96;
+$motion-perspective: 12em;    // flaps; panes use 60em (perspective(#{$motion-perspective * 5}))
+
+// Status tones
+// ===========================
+// One set of tones for everything that reports a state: banners, signals, countdowns and pads.
+// The status pills use the same theme variables. The engine in assets/js/user-preferences.js
+// sets --priority-p0..p3 per theme; the second value is the legacy colour for pages it hasn't
+// styled yet.
+$status-tones: (
+  live: var(--pref-accent-color),
+  warn: var(--priority-p2, var(--warn)),
+  bad: var(--priority-p0, var(--red)),
+  go: var(--priority-p3, var(--green))
+);
+
+// ===========================
+// Shadow Presets
+// ===========================
+$shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.1);
+$shadow-md: 0 4px 12px rgba(0, 0, 0, 0.15);
+$shadow-lg: 0 10px 30px rgba(0, 0, 0, 0.3);
+$shadow-xl: 0 20px 50px rgba(0, 0, 0, 0.5);
+
+// ===========================
+// Helper Mixins
+// ===========================
+
+/**
+ * Responsive text with automatic mobile scaling
+ * @param {Number} $size - Desktop font size
+ * @param {Number} $scale - Mobile scale factor (default: 0.8)
+ */
+@mixin responsive-text($size, $scale: $mobile-text-scale) {
+  font-size: $size;
+  
+  @media (max-width: $breakpoint-mobile) {
+    font-size: $size * $scale;
+  }
+}
+
+/**
+ * Responsive padding with automatic mobile scaling
+ * @param {Number} $padding - Desktop padding
+ * @param {Number} $reduction - Amount to reduce on mobile (default: 4px)
+ */
+@mixin responsive-padding($padding, $reduction: 4px) {
+  padding: $padding;
+  
+  @media (max-width: $breakpoint-mobile) {
+    padding: $padding - $reduction;
+  }
+}
+
+/**
+ * Responsive spacing (padding or margin) with automatic mobile scaling
+ * @param {String} $property - 'padding' or 'margin'
+ * @param {Number} $spacing - Desktop spacing value
+ * @param {Number} $reduction - Amount to reduce on mobile (default: 4px)
+ */
+@mixin responsive-spacing($property, $spacing, $reduction: 4px) {
+  #{$property}: $spacing;
+  
+  @media (max-width: $breakpoint-mobile) {
+    #{$property}: $spacing - $reduction;
+  }
+}
