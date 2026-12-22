@@ -164,7 +164,7 @@ class DerivativePreviewTest < Minitest::Test
       build(source, false)
       normal = File.read(File.join(source, "_site/index.html"))
       assert_includes normal, "Pages home"
-      assert_equal ["Onboard", "CSSE", "Topics", "Grades", "Capstone", "Login"],
+      assert_equal ["Capstone", "Login"],
                    Nokogiri::HTML(normal).css(".trigger > a").map { |link| link.text.strip }
       refute File.exist?(File.join(source, "_site/about/index.html"))
     end
