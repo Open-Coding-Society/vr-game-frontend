@@ -10,15 +10,16 @@ show_reading_time: false
 ## View and data source
 
 The site shows the OCS VR game, each learner's saved progress and the staff
-admin panel. All of its data comes from the team's Flask backend, vr-backend.
-It has no Spring server.
+admin panel. All of that data comes from the team's Flask backend, vr-backend.
+The team runs no Spring server. While `spring` is `true` in `_config.yml`,
+sign-in, sign-up and logout also call the shared OCS Spring server.
 
 ## The three repos
 
 | Repo | What it is | Talks to |
 |---|---|---|
 | [vr-game](https://github.com/Open-Coding-Society/vr-game) | The Godot 4.7 game for the Meta Quest and the laptop | vr-backend, over HTTPS |
-| [vr-backend](https://github.com/Open-Coding-Society/vr-backend) | Flask and SQLite: accounts, scores, saved games and the Create task APIs | Nothing else |
+| [vr-backend](https://github.com/Open-Coding-Society/vr-backend) | Flask and SQLite: accounts, scores, saved games and the Create task APIs | Answers the game and the site |
 | [vr-game-frontend](https://github.com/Open-Coding-Society/vr-game-frontend) | This site, built with Jekyll from the OCS pages template | vr-backend, from the browser |
 
 The game and the site never talk to each other. They share one account and one
@@ -36,7 +37,9 @@ set of mission ids, and vr-backend is where they meet:
 
 Mission ids come from the game's `data/modules.json`. The site's copy is
 `_projects/systems/capstone/data/ocsvr_infograph.yml`. An id has to be the
-same in both, or a finished mission shows as not done.
+same in both, or a finished mission shows as not done. The site lists the 12
+missions of the first two modules. The game saves 29, and the other 17 (such as
+`setup_pc`, `build_challenges` and the cloud modules) are saved but not listed.
 
 ### Addresses
 
@@ -53,9 +56,12 @@ the list in its `__init__.py`.
 
 [vr-game #7](https://github.com/Open-Coding-Society/vr-game/issues/7) asks for
 one thing: a student finishes a mission in the headset, and the score shows up
-on the website under the same account. The game and backend parts are done. The
-website part is the progress page, with mission ids that match the game and a
-lookup for teachers.
+on the website under the same account. The game sends its scores, vr-backend
+saves them, and the progress page shows them with a lookup for teachers. A run
+on the headset itself is still to be tested.
+
+The issue's table of mission ids is out of date. Use the ids in the game's
+`data/modules.json`: `build_network.switch`, not `build_network.introduce_switch`.
 
 ## Page inventory
 
