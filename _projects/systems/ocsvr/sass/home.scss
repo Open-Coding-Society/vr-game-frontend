@@ -4,6 +4,7 @@
 $home-width: 70rem;
 $home-title: clamp(2rem, calc(1.2rem + 3.4vw), 3.5rem);
 $home-heading: clamp(1.4rem, calc(1.2rem + 0.9vw), 1.9rem);
+$home-side-by-side: 769px; // ocs__split stacks at 768px and below
 $home-gap: clamp(2.5rem, calc(2rem + 2.5vw), 4.5rem);
 
 .ocsvr-home {
@@ -39,6 +40,13 @@ $home-gap: clamp(2.5rem, calc(2rem + 2.5vw), 4.5rem);
     align-items: center;
     gap: 2rem;
     margin: 0;
+  }
+
+  // Side by side, every other scene has its picture first. Stacked on a phone, the words always lead.
+  @media (min-width: $home-side-by-side) {
+    &__scene:nth-of-type(odd) > :last-child {
+      order: -1;
+    }
   }
 
   dt {

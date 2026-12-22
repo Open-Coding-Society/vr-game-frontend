@@ -16,7 +16,7 @@ modes:
     alt: "The game's menu, with Free Play, Story Mode and Open World to choose from"
   items:
     - name: "Story Mode"
-      text: "Tasks in order, from unboxing a PC to following a packet across the internet. Each one unlocks the next."
+      text: "Two chapters of tasks in order. One goes from unboxing a PC to building a network, and the other goes inside the internet."
     - name: "Free Play"
       text: "Any task, any time. Good for practising the one you got wrong."
     - name: "Open World"
@@ -24,7 +24,7 @@ modes:
 
 scenes:
   - title: "Put a PC together"
-    text: "Choose a motherboard, processor, memory, drive, graphics card and power supply. If the socket is wrong or the power supply is too small, the PC won't boot, and the monitor tells you why."
+    text: "Choose a motherboard, processor, memory, drive, graphics card and power supply. A part that doesn't fit is turned away. If the power supply is too small the PC won't start, and the monitor tells you why."
     picture:
       file: connect-the-cables.jpg
       alt: "The back of a PC tower turned towards the player, with HDMI, keyboard and mouse cables waiting on the desk"
@@ -59,7 +59,7 @@ missions:
 
 progress:
   title: "Your scores are here too"
-  text: "Sign in to the game and to this site with the same account. Each finished task is saved with its score, time and tries, and teachers can look up a student."
+  text: "Sign in to the game and to this site with the same account. Each scored task you finish while signed in is saved with its score, time and tries, and teachers can look up a student."
   links:
     - title: "My progress"
       text: "Your best score and time on each mission"
