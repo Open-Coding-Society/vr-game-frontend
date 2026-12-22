@@ -1,0 +1,42 @@
+// The admin panel (pages/admin.md). It is built from the shared ocs__ grammar; this adds the two things a
+// long table needs that the grammar has no class for: controls that share a row, and headings that sort.
+
+$control-width: 14rem;
+
+.ocsvr-admin {
+  &__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 0.75rem;
+
+    &[hidden] {
+      display: none;
+    }
+
+    .ocs__field {
+      width: $control-width;
+    }
+  }
+
+  th &__sort.ocsvr-admin__sort {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+
+  [aria-sort] &__sort::after {
+    content: " \2191";
+  }
+
+  [aria-sort="descending"] &__sort::after {
+    content: " \2193";
+  }
+
+  td .ocs__links {
+    margin: 0;
+  }
+}

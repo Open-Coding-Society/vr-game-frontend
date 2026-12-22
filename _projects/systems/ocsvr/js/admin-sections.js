@@ -1,0 +1,67 @@
+// The admin panel's Sections tab: the course sections an account can belong to. An Admin adds, edits and
+// deletes them; everyone else sees the list.
+import { AdminTable, button, make, openDialog } from './admin-elements.js';
+
+const fieldsFor = (section = {}) => [
+  { name: 'name', label: 'Name', value: section.name, required: true },
+  { name: 'abbreviation', label: 'Abbreviation', value: section.abbreviation, required: true },
+];
+
+export class SectionsTab {
+  #api;
+  #run;
+  #isAdmin;
+  #table;
+
+  constructor({ api, run, isAdmin }) {
+    this.#api = api;
+    this.#run = run;
+    this.#isAdmin = isAdmin;
+    const columns = [
+      { title: 'ID', text: (section) => section.id },
+      { title: 'Abbreviation', text: (section) => section.abbreviation },
+      { title: 'Name', text: (section) => section.name },
+    ];
+    if (isAdmin) columns.push({ title: 'Actions', show: (section) => this.#buttons(section) });
+    this.#table = new AdminTable({ label: 'sections', empty: 'No section matches.', columns });
+    this.element = make('div', { className: 'ocs__stack' }, this.#table.element);
+    if (isAdmin) {
+      this.element.append(make('div', { className: 'ocs__links' }, button('Add new section', 'alert-green fill', () => this.#add())));
+    }
+  }
+
+  async load() {
+    this.#table.show(await this.#api.sections());
+  }
+
+  #add() {
+    return openDialog({
+      title: 'Add new section',
+      fields: fieldsFor(),
+      save: async (values) => {
+        await this.#api.addSection(values);
+        await this.#run(() => {}, `${values.abbreviation} is added.`);
+      },
+    });
+  }
+
+  #edit(section) {
+    return openDialog({
+      title: `Edit ${section.abbreviation}`,
+      fields: fieldsFor(section),
+      save: async (values) => {
+        await this.#api.editSection({ id: section.id, ...values });
+        await this.#run(() => {}, `${values.abbreviation} is saved.`);
+      },
+    });
+  }
+
+  #buttons(section) {
+    return make('div', { className: 'ocs__links' },
+      button('Edit', 'accent', () => this.#edit(section)),
+      button('Delete', 'alert-red', () => {
+        if (!window.confirm(`Delete the section ${section.name}?`)) return;
+        this.#run(() => this.#api.deleteSection(section.abbreviation), `${section.abbreviation} is deleted.`);
+      }));
+  }
+}
