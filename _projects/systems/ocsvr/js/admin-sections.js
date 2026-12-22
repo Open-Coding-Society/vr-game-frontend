@@ -38,10 +38,8 @@ export class SectionsTab {
     return openDialog({
       title: 'Add new section',
       fields: fieldsFor(),
-      save: async (values) => {
-        await this.#api.addSection(values);
-        await this.#run(() => {}, `${values.abbreviation} is added.`);
-      },
+      save: (values) => this.#api.addSection(values),
+      saved: (values) => this.#run(() => {}, `${values.abbreviation} is added.`),
     });
   }
 
@@ -49,19 +47,17 @@ export class SectionsTab {
     return openDialog({
       title: `Edit ${section.abbreviation}`,
       fields: fieldsFor(section),
-      save: async (values) => {
-        await this.#api.editSection({ id: section.id, ...values });
-        await this.#run(() => {}, `${values.abbreviation} is saved.`);
-      },
+      save: (values) => this.#api.editSection({ id: section.id, ...values }),
+      saved: (values) => this.#run(() => {}, `${values.abbreviation} is saved.`),
     });
   }
 
   #buttons(section) {
     return make('div', { className: 'ocs__links' },
-      button('Edit', 'accent', () => this.#edit(section)),
+      button('Edit', 'accent', () => this.#edit(section), section.abbreviation),
       button('Delete', 'alert-red', () => {
         if (!window.confirm(`Delete the section ${section.name}?`)) return;
         this.#run(() => this.#api.deleteSection(section.abbreviation), `${section.abbreviation} is deleted.`);
-      }));
+      }, section.abbreviation));
   }
 }

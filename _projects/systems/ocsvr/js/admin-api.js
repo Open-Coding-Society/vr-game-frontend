@@ -21,6 +21,8 @@ export class AdminApi {
     return this.#request('POST', `/api/user/${encodeURIComponent(uid)}/${action}`, body);
   }
 
+  signedInPerson() { return this.#request('GET', '/api/id'); }
+
   accounts() { return this.#request('GET', '/api/admin/accounts'); }
   changeRole(uid, role) { return this.#account(uid, 'role', { role }); }
   /** days is left out for an account whose verification period is fixed. */

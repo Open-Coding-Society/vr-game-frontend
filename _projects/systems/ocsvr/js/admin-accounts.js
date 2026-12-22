@@ -22,8 +22,8 @@ export class AccountsTab {
   #api;
   #run;
   #data = null;
-  #guestWindow = make('section', { className: 'ocs__card ocs__stack', hidden: true });
-  #filters = make('div', { className: 'ocsvr-admin__row', hidden: true });
+  #guestWindow = make('section', { className: 'ocs__card ocs__stack' });
+  #filters = make('div', { className: 'ocsvr-admin__row' });
   #status = make('select', { className: 'ocs__input', id: 'admin-status', onchange: () => this.#showRows() });
   #role = make('select', { className: 'ocs__input', id: 'admin-role', onchange: () => this.#showRows() });
   #table;
@@ -52,14 +52,16 @@ export class AccountsTab {
         { title: 'Actions', show: (account) => this.#buttons(account) },
       ],
     });
-    this.element = make('div', { className: 'ocs__stack ocs__stack--wide' }, this.#guestWindow, this.#filters, this.#table.element);
+    this.element = make('div', { className: 'ocs__stack ocs__stack--wide' }, this.#table.element);
   }
 
   async load() {
     this.#data = await this.#api.accounts();
-    this.#guestWindow.hidden = this.#filters.hidden = !this.#data.is_staff;
-    this.#showGuestWindow();
-    this.#showRoles();
+    if (this.#data.is_staff) {
+      this.#showGuestWindow();
+      this.#showRoles();
+      if (!this.#filters.isConnected) this.element.prepend(this.#guestWindow, this.#filters);
+    }
     this.#showRows();
   }
 
@@ -119,7 +121,7 @@ export class AccountsTab {
   #buttons(account) {
     const { uid, actions } = account;
     const buttons = make('div', { className: 'ocs__links' });
-    const add = (allowed, text, look, onClick) => { if (allowed) buttons.append(button(text, look, onClick)); };
+    const add = (allowed, text, look, onClick) => { if (allowed) buttons.append(button(text, look, onClick, uid)); };
     add(actions.change_role, 'Edit', 'accent', () => this.#changeRole(account));
     add(actions.verify, account.active ? 'Verify' : 'Activate', 'alert-green', () => this.#verify(account));
     add(actions.deactivate, 'Deactivate', '', () => {
@@ -141,10 +143,8 @@ export class AccountsTab {
     return openDialog({
       title: `Change ${uid}'s role`,
       fields: [{ name: 'role', label: 'New role', value: role, options: this.#data.role_options }],
-      save: async (values) => {
-        await this.#api.changeRole(uid, values.role);
-        await this.#run(() => {}, `${uid} is now ${values.role}.`);
-      },
+      save: (values) => this.#api.changeRole(uid, values.role),
+      saved: (values) => this.#run(() => {}, `${uid} is now ${values.role}.`),
     });
   }
 
@@ -155,10 +155,8 @@ export class AccountsTab {
       title: `Verify ${uid}`,
       fields: [{ name: 'days', label: 'Days until they must be verified again', type: 'number', min: 1, value: actions.verify_prompt_days, required: true }],
       saveLabel: 'Verify',
-      save: async (values) => {
-        await this.#api.verify(uid, Number(values.days));
-        await this.#run(() => {}, done);
-      },
+      save: (values) => this.#api.verify(uid, Number(values.days)),
+      saved: () => this.#run(() => {}, done),
     });
   }
 }

@@ -1,5 +1,6 @@
-// The admin panel (pages/admin.md). It is built from the shared ocs__ grammar; this adds the two things a
-// long table needs that the grammar has no class for: controls that share a row, and headings that sort.
+// The admin panel (pages/admin.md). It is built from the shared ocs__ grammar; this adds what a long
+// table needs that the grammar has no class for: controls that share a row, headings that sort, and a result
+// that stays on screen.
 
 $control-width: 14rem;
 
@@ -10,13 +11,15 @@ $control-width: 14rem;
     align-items: flex-end;
     gap: 0.75rem;
 
-    &[hidden] {
-      display: none;
-    }
-
     .ocs__field {
       width: $control-width;
     }
+  }
+
+  // What the last change did, kept on screen however far down the table it was made.
+  &__result {
+    position: sticky;
+    bottom: 1rem;
   }
 
   th &__sort.ocsvr-admin__sort {

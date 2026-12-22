@@ -13,29 +13,51 @@ const TABS = Object.freeze([
   { name: 'personas', title: 'Personas', Tab: PersonasTab },
 ]);
 
-export async function startAdminPage({ root, session, flask, baseurl }) {
-  const message = make('p', { className: 'ocs__text', role: 'status' }, 'Loading…');
-  root.replaceChildren(message);
+const isSignedOut = (error) => [401, 403].includes(error.cause?.status);
 
-  const person = await session.currentUser();
-  if (!person) {
-    message.replaceChildren('Log in to see the admin panel. ', make('a', { href: `${baseurl}/login` }, 'Log in'));
+export async function startAdminPage({ root, flask, baseurl }) {
+  const api = new AdminApi({ flask });
+  const showLogin = () => root.replaceChildren(make('p', { className: 'ocs__text', role: 'status' },
+    'Log in to see the admin panel. ', make('a', { href: `${baseurl}/login` }, 'Log in')));
+
+  let person;
+  try {
+    person = await api.signedInPerson();
+  } catch (error) {
+    if (isSignedOut(error)) showLogin();
+    else root.replaceChildren(make('p', { className: 'ocs__text', role: 'status' }, error.message));
     return;
   }
 
-  const api = new AdminApi({ flask });
-  const panel = make('div', { id: 'admin-panel', role: 'tabpanel' });
+  const panel = make('div', { id: 'admin-panel', role: 'tabpanel', tabIndex: -1 });
+  const result = make('div', { className: 'ocsvr-admin__result', role: 'status' });
   const opened = {};
   let current = null;
+
+  const say = (text) => result.replaceChildren(...(text
+    ? [make('div', { className: 'ocs__banner ocs__banner--toast' }, make('p', { className: 'ocs__banner-text' }, text))]
+    : []));
+
+  // Loading draws the rows again, so the button that had the keyboard's focus is found by its name.
+  async function reload() {
+    const label = document.activeElement?.getAttribute('aria-label');
+    const hadFocus = panel.contains(document.activeElement);
+    await current.load();
+    if (!hadFocus || panel.contains(document.activeElement)) return;
+    const again = [...panel.querySelectorAll('button')].find((element) => label && element.getAttribute('aria-label') === label);
+    (again ?? panel).focus({ preventScroll: true });
+  }
 
   // One change to the data, then the open tab again with what is saved now.
   async function run(work, done) {
     try {
       await work();
-      await current.load();
-      message.textContent = done;
+      await reload();
+      say(done);
     } catch (error) {
-      message.textContent = error.message;
+      // A sign-in can end while the panel is open. A refused change is also a 403, so only a 401 means that.
+      if (error.cause?.status === 401) showLogin();
+      else say(error.message);
     }
   }
 
@@ -53,7 +75,7 @@ export async function startAdminPage({ root, session, flask, baseurl }) {
   root.replaceChildren(
     make('div', { className: 'ocs__tabs' },
       make('div', { className: 'ocs__tabs-list', role: 'tablist', 'aria-label': 'Admin panel' }, ...links)),
-    message, panel,
+    panel, result,
   );
   const openFromAddress = () => open(window.location.hash.slice(1));
   window.addEventListener('hashchange', openFromAddress);

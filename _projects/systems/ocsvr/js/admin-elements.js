@@ -16,8 +16,11 @@ export function make(tag, properties = {}, ...children) {
   return element;
 }
 
-export function button(text, look, onClick) {
-  return make('button', { type: 'button', className: `ocs__btn small ${look}`.trim(), onclick: onClick }, text);
+/** `about` names what a repeated button acts on, for a screen reader: "Edit" is read as "Edit hop". */
+export function button(text, look, onClick, about) {
+  return make('button', {
+    type: 'button', className: `ocs__btn small ${look}`.trim(), onclick: onClick, 'aria-label': about ? `${text} ${about}` : null,
+  }, text);
 }
 
 /** Rows whose text has every word searched for, in any column. */
@@ -118,9 +121,9 @@ function control(field) {
 /**
  * Opens a dialog with one field for each of `fields` ({name, label, value, required, type, min, max, lines,
  * options}) and resolves when it closes. `save(values)` runs on submit: the dialog stays open and shows the
- * reason when that fails. Without `save`, the fields are only shown.
+ * reason when that fails. `saved(values)` runs once it has closed. Without `save`, the fields are only shown.
  */
-export function openDialog({ title, text, fields = [], saveLabel = 'Save', save }) {
+export function openDialog({ title, text, fields = [], saveLabel = 'Save', save, saved }) {
   const problem = make('p', { className: 'ocs__text', role: 'alert' });
   const controls = fields.map(control);
   if (!save) controls.forEach((element) => { element.disabled = true; });
@@ -144,8 +147,10 @@ export function openDialog({ title, text, fields = [], saveLabel = 'Save', save 
       submit.disabled = true;
       problem.textContent = '';
       try {
-        await save(Object.fromEntries(controls.map((element) => [element.name, element.value])));
+        const values = Object.fromEntries(controls.map((element) => [element.name, element.value]));
+        await save(values);
         dialog.close();
+        saved?.(values);
       } catch (error) {
         problem.textContent = error.message;
       } finally {

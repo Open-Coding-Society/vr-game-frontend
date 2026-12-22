@@ -88,10 +88,8 @@ export class PersonasTab {
     return openDialog({
       title: 'Add new persona',
       fields: personaFields(),
-      save: async (values) => {
-        await this.#api.addPersona(personaFrom(values));
-        await this.#run(() => {}, `${values.alias} is added.`);
-      },
+      save: (values) => this.#api.addPersona(personaFrom(values)),
+      saved: (values) => this.#run(() => {}, `${values.alias} is added.`),
     });
   }
 
@@ -99,23 +97,21 @@ export class PersonasTab {
     return openDialog({
       title: `Edit ${persona.alias}`,
       fields: personaFields(persona),
-      save: async (values) => {
-        await this.#api.editPersona(persona.id, personaFrom(values));
-        await this.#run(() => {}, `${values.alias} is saved.`);
-      },
+      save: (values) => this.#api.editPersona(persona.id, personaFrom(values)),
+      saved: (values) => this.#run(() => {}, `${values.alias} is saved.`),
     });
   }
 
   #buttons(persona) {
     const buttons = make('div', { className: 'ocs__links' },
-      button('View', '', () => openDialog({ title: persona.alias, fields: personaFields(persona) })));
+      button('View', '', () => openDialog({ title: persona.alias, fields: personaFields(persona) }), persona.alias));
     if (this.#isAdmin) {
       buttons.append(
-        button('Edit', 'accent', () => this.#edit(persona)),
+        button('Edit', 'accent', () => this.#edit(persona), persona.alias),
         button('Delete', 'alert-red', () => {
           if (!window.confirm(`Delete the persona ${persona.alias}?`)) return;
           this.#run(() => this.#api.deletePersona(persona.id), `${persona.alias} is deleted.`);
-        }));
+        }, persona.alias));
     }
     return buttons;
   }
