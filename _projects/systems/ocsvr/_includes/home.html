@@ -16,17 +16,12 @@
   </header>
 
   {% for scene in home.scenes %}
-  <section class="ocs__split">
-    {% capture words %}
+  <section class="ocsvr-home__scene ocs__split">
     <div class="ocs__stack">
       <h2>{{ scene.title | escape }}</h2>
       <p class="ocs__lead">{{ scene.text | escape }}</p>
     </div>
-    {% endcapture %}
-    {% assign side = forloop.index | modulo: 2 %}
-    {% if side == 0 %}{{ words }}{% endif %}
     <div>{% include projects/ocsvr/home-picture.html picture=scene.picture %}</div>
-    {% if side == 1 %}{{ words }}{% endif %}
   </section>
   {% endfor %}
 
