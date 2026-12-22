@@ -16,6 +16,8 @@ concurrency:
 
 jobs:
   create-assignments:
+    # Assignments come from the pages course site. A copy of it, like this one, must not sync them too.
+    if: github.repository == 'Open-Coding-Society/pages'
     runs-on: ubuntu-latest
     timeout-minutes: 30
 

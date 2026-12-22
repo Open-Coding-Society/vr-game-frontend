@@ -16,7 +16,7 @@ capstone_project:
   scrum_master: "Aaditya, Ishaan"
   team_group: "OCS VR"
   links:
-    frontend: https://github.com/Open-Coding-Society/ocs_frontend
+    frontend: https://github.com/Open-Coding-Society/vr-game-frontend
     backend: https://github.com/Open-Coding-Society/vr-backend
     demo: https://open-coding-society.github.io/ocs_frontend/
 ---

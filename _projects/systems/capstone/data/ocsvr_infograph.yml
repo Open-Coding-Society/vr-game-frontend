@@ -21,7 +21,7 @@ Links:
   - label: "Backend repo"
     url: "https://github.com/Open-Coding-Society/vr-backend"
   - label: "Frontend repo"
-    url: "https://github.com/Open-Coding-Society/ocs_frontend"
+    url: "https://github.com/Open-Coding-Society/vr-game-frontend"
   - label: "Live site"
     url: "https://open-coding-society.github.io/ocs_frontend/"
   - label: "Live API"

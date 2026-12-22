@@ -1,19 +1,16 @@
 // This code was generated using Claude (Anthropic).
 /**
- * OCS VR pages talk to the team's own backend, vr-backend, not the shared OCS Flask backend.
- * The game signs students in to vr-backend, so the website uses the same accounts there.
+ * Sign-in for the OCS VR pages. The game signs students in to vr-backend, and so does this site:
+ * config.js's pythonURI is vr-backend, so the website uses the same accounts as the game.
  *
- * - vrURI: http://localhost:8587 (or 127.0.0.1) when running locally, the same as config.js;
- *   https://vr-backend.opencodingsociety.com everywhere else. config.js itself is not changed.
+ * - vrURI: that same address, under the name the pages use.
  * - mountVrSignIn(container, onSignedIn): fills an empty container with a small sign-in form
  *   (ocs__field, ocs__label, ocs__input, ocs__btn), posts to vr-backend's /api/authenticate,
  *   and calls onSignedIn() once the sign-in cookie is set.
  */
 import { pythonURI, fetchOptions } from '../../api/config.js';
 
-const LOCAL = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
-
-export const vrURI = LOCAL ? pythonURI : 'https://vr-backend.opencodingsociety.com';
+export const vrURI = pythonURI;
 export { fetchOptions };
 
 export async function vrSignIn(uid, password) {
