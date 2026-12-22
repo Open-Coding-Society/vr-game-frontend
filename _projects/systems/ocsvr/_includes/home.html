@@ -1,0 +1,89 @@
+{%- assign home = site.data.projects.ocsvr.home -%}
+<!-- markdownlint-capture -->
+<!-- markdownlint-disable MD033 -->
+{::nomarkdown}
+<div class="ocsvr-home ocs__container ocs__container--fill ocs__stack">
+  <header class="ocs__stack ocs__stack--wide">
+    <div class="ocs__stack">
+      <h2 class="ocsvr-home__title ocs__section-title ocs__section-title--page" aria-level="1">{{ home.intro.title | escape }}</h2>
+      <p class="ocs__lead">{{ home.intro.text | escape }}</p>
+      <div class="ocs__links">
+        <a class="ocs__btn large accent fill" href="#in-the-game">See what's in the game</a>
+        <a class="ocs__btn large" href="{{ '/login' | relative_url }}">Log in</a>
+      </div>
+    </div>
+    {% include projects/ocsvr/home-picture.html picture=home.intro.picture first=true %}
+  </header>
+
+  {% for scene in home.scenes %}
+  <section class="ocs__split">
+    {% capture words %}
+    <div class="ocs__stack">
+      <h2>{{ scene.title | escape }}</h2>
+      <p class="ocs__lead">{{ scene.text | escape }}</p>
+    </div>
+    {% endcapture %}
+    {% assign side = forloop.index | modulo: 2 %}
+    {% if side == 0 %}{{ words }}{% endif %}
+    <div>{% include projects/ocsvr/home-picture.html picture=scene.picture %}</div>
+    {% if side == 1 %}{{ words }}{% endif %}
+  </section>
+  {% endfor %}
+
+  <section class="ocs__split ocs__band ocs__band--tint">
+    <div class="ocs__stack">
+      <h2>{{ home.modes.title | escape }}</h2>
+      <dl>
+        {% for mode in home.modes.items %}
+        <dt><strong>{{ mode.name | escape }}</strong></dt>
+        <dd>{{ mode.text | escape }}</dd>
+        {% endfor %}
+      </dl>
+    </div>
+    <div>{% include projects/ocsvr/home-picture.html picture=home.modes.picture %}</div>
+  </section>
+
+  <section id="in-the-game" class="ocs__stack">
+    <h2>{{ home.missions.title | escape }}</h2>
+    <p class="ocs__lead">{{ home.missions.text | escape }}</p>
+    <div class="ocs__table-wrap">
+      <table class="ocs__table">
+        <thead><tr><th>Module</th><th>Tasks</th><th>What it covers</th></tr></thead>
+        <tbody>
+          {% for module in home.missions.modules %}
+          <tr><td><strong>{{ module.name | escape }}</strong></td><td>{{ module.tasks }}</td><td>{{ module.covers | escape }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="ocs__stack">
+    <h2>{{ home.progress.title | escape }}</h2>
+    <p class="ocs__lead">{{ home.progress.text | escape }}</p>
+    <div class="ocs__hub-grid">
+      {% for link in home.progress.links %}
+      <a class="ocs__nav-card" href="{{ link.url | relative_url }}">
+        <span class="ocs__nav-card-title">{{ link.title | escape }}</span>
+        <span class="ocs__text">{{ link.text | escape }}</span>
+      </a>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="ocs__stack">
+    <h2>{{ home.team.title | escape }}</h2>
+    <p class="ocs__lead">{{ home.team.text | escape }}</p>
+    <div class="ocs__links">
+      {% for link in home.team.links %}
+      {% if link.url contains "://" %}
+      <a class="ocs__btn" href="{{ link.url }}" target="_blank" rel="noopener noreferrer">{{ link.title | escape }}</a>
+      {% else %}
+      <a class="ocs__btn" href="{{ link.url | relative_url }}">{{ link.title | escape }}</a>
+      {% endif %}
+      {% endfor %}
+    </div>
+  </section>
+</div>
+{:/}
+<!-- markdownlint-restore -->

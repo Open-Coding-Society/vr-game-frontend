@@ -1,0 +1,10 @@
+{%- comment -%}
+  One picture from the game. include.picture is a picture from data/home.yml: file, alt and, for a
+  moving picture, a still that visitors who ask their device for less motion get instead.
+  include.first is true for the picture at the top of the page, which loads straight away.
+{%- endcomment -%}
+{%- assign folder = "/images/projects/ocsvr/" | relative_url -%}
+<picture class="ocs__image-frame ocs__image-frame--cover">
+  {% if include.picture.still %}<source media="(prefers-reduced-motion: reduce)" srcset="{{ folder }}{{ include.picture.still }}">{% endif %}
+  <img src="{{ folder }}{{ include.picture.file }}" alt="{{ include.picture.alt | escape }}"{% unless include.first %} loading="lazy"{% endunless %}>
+</picture>
