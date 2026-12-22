@@ -38,11 +38,14 @@ export async function startAdminPage({ root, flask, baseurl }) {
     ? [make('div', { className: 'ocs__banner ocs__banner--toast' }, make('p', { className: 'ocs__banner-text' }, text))]
     : []));
 
-  // Loading draws the rows again, so the button that had the keyboard's focus is found by its name.
+  // Loading draws the rows again. The page is put back where it was, and the button that had the keyboard's
+  // focus is found by its name.
   async function reload() {
     const label = document.activeElement?.getAttribute('aria-label');
     const hadFocus = panel.contains(document.activeElement);
+    const { scrollX, scrollY } = window;
     await current.load();
+    window.scrollTo(scrollX, scrollY);
     if (!hadFocus || panel.contains(document.activeElement)) return;
     const again = [...panel.querySelectorAll('button')].find((element) => label && element.getAttribute('aria-label') === label);
     (again ?? panel).focus({ preventScroll: true });
