@@ -49,6 +49,9 @@ missions of the first two modules. The game saves 29, and the other 17 (such as
 | Site | `http://localhost:4500` | GitHub Pages, not turned on yet |
 | Backend | `http://localhost:8587` | `https://vr-backend.opencodingsociety.com` |
 
+Start the local site with `make dev systems/capstone`. The OCS VR pages belong to the
+capstone project, which plain `make dev` leaves out.
+
 Open the local site at `localhost`, not `127.0.0.1`: browsers treat them as
 different sites and drop the sign-in cookie. vr-backend's allowed origins are
 the list in its `__init__.py`.
