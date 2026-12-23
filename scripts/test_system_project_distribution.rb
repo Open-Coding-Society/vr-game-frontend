@@ -222,6 +222,9 @@ class SystemProjectDistributionTest < Minitest::Test
         legacy.write(site.dest)
         assert_equal contents, File.binread(File.join(site.dest, url.delete_prefix("/")))
       end
+      twice = site.static_files.map(&:url).select { |url| url.start_with?("/images/projects/capstone/") }
+      assert_empty twice, "each image is published once, at its existing address"
+
       conflicting = File.join(workspace, "images/capstone/nested/example.png")
       FileUtils.mkdir_p(File.dirname(conflicting))
       File.write(conflicting, "different asset")

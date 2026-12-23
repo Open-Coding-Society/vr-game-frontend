@@ -10,8 +10,10 @@ require "set"
 # Methods declared with `self.` belong to the module (like Java static methods).
 # String-keyed Ruby hashes below represent named fields consumed by Liquid.
 module Capstone
-  # Keep existing image URLs when the project's images are published under
+  # Keep existing image URLs when the project's images are copied to
   # images/projects/capstone. The first directory is the legacy image group.
+  # The site has each image at its existing URL only: a second copy of them all
+  # took the built site past GitHub Pages' 1 GB.
   class LegacyImage < Jekyll::StaticFile
     def destination_rel_dir
       @dir.sub(%r{\A/?images/projects/capstone}, "images")
@@ -35,6 +37,7 @@ module Capstone
       images = site.static_files.select do |file|
         file.relative_path.match?(%r{\A/images/projects/capstone/(capstone|jarvis|presence-system)/})
       end
+      site.static_files.reject! { |file| images.include?(file) }
       urls = site.static_files.map(&:url).to_set
       images.each do |file|
         directory = File.dirname(file.relative_path).sub(%r{\A/}, "")
