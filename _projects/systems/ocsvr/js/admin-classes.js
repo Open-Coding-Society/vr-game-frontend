@@ -1,0 +1,384 @@
+// The admin panel's Classes tab, for Teachers and Admins: the caller's classes, and one class with its assignments
+// and what each learner has done. vr-backend works out every status (api/vr_class_api.py) and checks who is asking
+// on every request. A class has its own address, #classes/3.
+import { AdminTable, button, make, openDialog } from './admin-elements.js';
+import { PeoplePicker } from './admin-people.js';
+import { fromField, isFinished, scoreText, showTime, statusOf, toField } from './assignment-words.js';
+
+const UIDS_AT_ONCE = 100; // the most learners vr-backend adds in one request
+
+const nameFields = (vrClass = {}) => [{ name: 'name', label: 'Class name', value: vrClass.name, required: true, maxLength: 80 }];
+
+/** The missions as a list box's groups, one for each part of the game, in the game's order. */
+export function missionGroups(missions) {
+  const groups = new Map();
+  for (const mission of missions) {
+    if (!groups.has(mission.module)) groups.set(mission.module, { label: mission.module_title, options: [] });
+    groups.get(mission.module).options.push({ value: mission.id, label: mission.title });
+  }
+  return [...groups.values()];
+}
+
+/** The accounts that can join a class: active, not staff, not a guest and not in it yet. vr-backend checks again. */
+export function canJoin(accounts, inClass) {
+  const already = new Set(inClass);
+  return accounts.filter((account) => account.active && !['Admin', 'Teacher', 'Guest'].includes(account.role) && !already.has(account.uid));
+}
+
+/** {finished, given} for one assignment: how many of the learners who have it are finished. */
+export function finishedCount(assignmentId, rows) {
+  const results = rows.flatMap((row) => row.results).filter((result) => result.assignment_id === assignmentId);
+  return { finished: results.filter(isFinished).length, given: results.length };
+}
+
+/** An assignment's form as vr-backend takes it, or an Error that says what to fix. */
+export function assignmentFrom(values, { now = Date.now(), dueBefore = null } = {}) {
+  const dueAt = fromField(values.due);
+  if (dueAt && dueAt !== dueBefore && Date.parse(dueAt) <= now) throw new Error('That due date has already passed.');
+  if (values.who === 'some' && !values.learners.length) throw new Error('Choose at least one learner, or give it to the whole class.');
+  return {
+    note: values.note.trim(),
+    min_score: values.minScore === '' ? 0 : Number(values.minScore),
+    due_at: dueAt,
+    learners: values.who === 'some' ? values.learners : null,
+  };
+}
+
+/** One sentence for what vr-backend said about the learners it was asked to add. */
+export function addedText({ added, already, refused }) {
+  const parts = [`${added.length} ${added.length === 1 ? 'learner is' : 'learners are'} added.`];
+  if (already.length) parts.push(`${already.length} already in the class.`);
+  if (refused.length) parts.push(`Not added: ${refused.map(({ uid, reason }) => `${uid} (${reason.replace(/\.$/, '')})`).join(', ')}.`);
+  return parts.join(' ');
+}
+
+const pill = (result) => {
+  const { text, pill: tone } = statusOf(result);
+  return make('b', { className: `ocs__status-pill ocs__status-pill--${tone}` }, text);
+};
+
+export class ClassesTab {
+  #api;
+  #run;
+  #isAdmin;
+  #baseurl;
+  #classId = null;
+  #shown = null;      // what the element holds now: 'list', or a class's id
+  #classes;
+  #class = null;      // the open class's last results
+  #table = null;      // the open class's learner table, kept while its columns stay the same
+  #tableKey = '';
+  #assignments;
+
+  constructor({ api, run, isAdmin, baseurl }) {
+    this.#api = api;
+    this.#run = run;
+    this.#isAdmin = isAdmin;
+    this.#baseurl = baseurl;
+    this.element = make('div', { className: 'ocs__stack ocs__stack--wide' });
+    const columns = [
+      { title: 'Class', text: (vrClass) => vrClass.name, show: (vrClass) => make('a', { href: `#classes/${vrClass.id}` }, vrClass.name) },
+      { title: 'Learners', text: (vrClass) => vrClass.learners },
+      { title: 'Assignments', text: (vrClass) => vrClass.assignments },
+    ];
+    if (isAdmin) columns.push({ title: 'Teacher', text: (vrClass) => vrClass.owner?.name ?? 'Nobody' });
+    columns.push({ title: 'Actions', show: (vrClass) => this.#classButtons(vrClass) });
+    this.#classes = new AdminTable({ label: 'classes', empty: 'No class matches.', columns });
+    this.#assignments = new AdminTable({
+      label: 'assignments',
+      empty: 'No assignment matches.',
+      columns: [
+        { title: 'Mission', text: (assignment) => assignment.title, show: (assignment) => this.#mission(assignment) },
+        { title: 'For', text: (assignment) => this.#forWhom(assignment) },
+        { title: 'Score needed', text: (assignment) => assignment.min_score, show: (assignment) => String(assignment.min_score || 'Any') },
+        { title: 'Due', text: (assignment) => assignment.due_at ?? '', show: (assignment) => showTime(assignment.due_at, 'No due date') },
+        { title: 'Finished', text: (assignment) => this.#finished(assignment).finished, show: (assignment) => this.#finishedText(assignment) },
+        { title: 'Actions', show: (assignment) => this.#assignmentButtons(assignment) },
+      ],
+    });
+  }
+
+  /** Called with the rest of the tab's address before each load: a class's id, or nothing for the list. */
+  open(rest) {
+    this.#classId = /^\d+$/.test(rest ?? '') ? Number(rest) : null;
+  }
+
+  async load() {
+    const wanted = this.#classId ?? 'list';
+    if (this.#shown !== wanted) this.#showLoading();
+    try {
+      const answer = this.#classId === null ? await this.#api.classes() : await this.#api.classResults(this.#classId);
+      if ((this.#classId ?? 'list') !== wanted) return; // another class was opened meanwhile
+      if (this.#classId === null) this.#showList(answer.classes);
+      else this.#showClass(answer);
+      this.#shown = wanted;
+    } catch (error) {
+      if ((this.#classId ?? 'list') === wanted) this.#showProblem(error);
+    }
+  }
+
+  #showLoading() {
+    this.element.replaceChildren(make('div', { className: 'ocs__loading', role: 'status', 'aria-label': 'Loading' }, make('div', { className: 'ocs__spinner' })));
+  }
+
+  // A class that is gone, or someone else's, is answered with a 404.
+  #showProblem(error) {
+    this.#shown = null;
+    const gone = this.#classId !== null && error.cause?.status === 404;
+    this.element.replaceChildren(make('div', { className: 'ocs__banner ocs__banner--bad', role: 'status' },
+      make('p', { className: 'ocs__banner-text' }, gone ? "This class doesn't exist, or it isn't one of yours." : error.message),
+      gone
+        ? make('a', { className: 'ocs__btn ocs__banner-action', href: '#classes' }, 'All classes')
+        : make('button', { type: 'button', className: 'ocs__btn ocs__banner-action', onclick: () => { this.#showLoading(); this.load(); } }, 'Try again')));
+  }
+
+  // ── The list of classes ─────────────────────────────────────────────────────────────────
+
+  #showList(classes) {
+    const newClass = button('New class', 'accent fill', () => this.#newClass());
+    if (!classes.length) {
+      this.element.replaceChildren(make('div', { className: 'ocs__card ocs__stack' },
+        make('h2', { className: 'ocs__section-title' }, 'No classes yet'),
+        make('p', { className: 'ocs__text' }, 'Make a class, add your learners, then assign missions. Learners see them in the game, and their scores show up here.'),
+        make('div', { className: 'ocs__links' }, newClass)));
+      return;
+    }
+    this.#classes.show(classes);
+    this.element.replaceChildren(make('div', { className: 'ocs__links' }, newClass), this.#classes.element);
+  }
+
+  #classButtons(vrClass) {
+    return make('div', { className: 'ocs__links' },
+      button('Rename', 'accent', () => this.#rename(vrClass), vrClass.name),
+      button('Delete', 'alert-red', () => this.#deleteClass(vrClass), vrClass.name));
+  }
+
+  #newClass() {
+    let made;
+    return openDialog({
+      title: 'New class',
+      fields: nameFields(),
+      saveLabel: 'Make the class',
+      save: async (values) => { made = (await this.#api.addClass(values.name)).class; },
+      saved: () => { window.location.hash = `classes/${made.id}`; },
+    });
+  }
+
+  #rename(vrClass) {
+    return openDialog({
+      title: `Rename ${vrClass.name}`,
+      fields: nameFields(vrClass),
+      save: (values) => this.#api.renameClass(vrClass.id, values.name),
+      saved: (values) => this.#run(() => {}, `The class is now ${values.name.trim()}.`),
+    });
+  }
+
+  #deleteClass(vrClass) {
+    if (!window.confirm(`Delete ${vrClass.name} and its assignments? Learners stop seeing them. Their scores stay in their own progress, but you can't bring the class back.`)) return;
+    this.#run(async () => {
+      await this.#api.deleteClass(vrClass.id);
+      if (this.#classId === vrClass.id) window.location.hash = 'classes';
+    }, `${vrClass.name} is deleted.`);
+  }
+
+  // ── One class ───────────────────────────────────────────────────────────────────────────
+
+  #showClass(answer) {
+    this.#class = answer;
+    const { class: vrClass, assignments, rows } = answer;
+    const add = (look) => button('Add learners', look, () => this.#addLearners());
+    const assign = (look) => button('Assign a mission', look, () => this.#assign());
+    const card = (title, action, ...body) => make('section', { className: 'ocs__card ocs__stack' },
+      make('div', { className: 'ocs__card-header' }, make('h3', { className: 'ocs__section-title' }, title), action), ...body);
+    const hint = (text) => make('p', { className: 'ocs__text' }, text);
+
+    this.#assignments.show(assignments);
+    this.element.replaceChildren(
+      make('div', { className: 'ocs__links' },
+        make('a', { className: 'ocs__btn small', href: '#classes' }, 'All classes'),
+        button('Refresh', '', () => this.#run(() => {}, 'Up to date.')),
+        button('Rename', '', () => this.#rename(vrClass), vrClass.name),
+        button('Delete', 'alert-red', () => this.#deleteClass(vrClass), vrClass.name)),
+      make('h2', { className: 'ocs__section-title' }, vrClass.name),
+      card('Assignments', rows.length ? assign('accent fill') : null, assignments.length
+        ? this.#assignments.element
+        : hint(rows.length ? 'Nothing is assigned yet. Assign a mission and it shows up in the game for your learners.' : 'Add learners first, then assign a mission.')),
+      card('Learners and results', add(rows.length ? 'accent' : 'accent fill'), rows.length
+        ? this.#learnerTable(assignments, rows)
+        : hint('Nobody is in this class yet. Learners need an OCS VR account, the same one they use in the game.')),
+    );
+  }
+
+  // One column for each assignment. The table is kept while they are the same, so a refresh keeps the search and the order.
+  #learnerTable(assignments, rows) {
+    const key = JSON.stringify(assignments.map(({ id, title, due_at: due }) => [id, title, due]));
+    if (!this.#table || key !== this.#tableKey) {
+      this.#tableKey = key;
+      this.#table = new AdminTable({
+        label: 'learners',
+        empty: 'No learner matches.',
+        columns: [
+          { title: 'Learner', text: (row) => `${row.name} ${row.uid}`, show: (row) => this.#learner(row) },
+          ...assignments.map(({ id, title }) => ({
+            title, text: (row) => this.#resultText(row, id), show: (row) => this.#result(row, id),
+          })),
+          { title: 'Actions', show: (row) => this.#learnerButtons(row) },
+        ],
+      });
+    }
+    this.#table.show(rows);
+    return this.#table.element;
+  }
+
+  #resultOf(row, assignmentId) {
+    return row.results.find((result) => result.assignment_id === assignmentId);
+  }
+
+  #resultText(row, assignmentId) {
+    const result = this.#resultOf(row, assignmentId);
+    return result ? `${statusOf(result).text} ${scoreText(result)}` : 'Not assigned';
+  }
+
+  #result(row, assignmentId) {
+    const result = this.#resultOf(row, assignmentId);
+    if (!result) return 'Not assigned';
+    const cell = make('div', {}, pill(result));
+    if (result.runs) {
+      cell.append(make('br'), `Score ${scoreText(result)}`, make('br'), make('small', {}, showTime(result.played_at)));
+      const due = this.#class.assignments.find(({ id }) => id === assignmentId)?.due_at;
+      // Played in time, but the headset was offline until after the due date.
+      if (result.status === 'done' && due && result.saved_at > due) cell.append(make('br'), make('small', {}, `Sent ${showTime(result.saved_at)}`));
+    }
+    return cell;
+  }
+
+  #learner(row) {
+    const cell = make('div', {}, make('strong', {}, row.name), make('br'), make('small', {}, row.uid));
+    if (!row.active) cell.append(' ', make('b', { className: 'ocs__status-pill ocs__status-pill--neutral' }, 'Inactive'));
+    return cell;
+  }
+
+  #learnerButtons(row) {
+    return make('div', { className: 'ocs__links' },
+      make('a', {
+        className: 'ocs__btn small accent', 'aria-label': `Progress of ${row.name}`,
+        href: `${this.#baseurl}/capstone/ocsvr/progress/?learner=${encodeURIComponent(row.uid)}`,
+      }, 'Progress'),
+      button('Remove', 'alert-red', () => {
+        if (!window.confirm(`Take ${row.name} out of the class? Their scores stay, and adding them again brings their results back.`)) return;
+        this.#run(() => this.#api.removeLearner(this.#classId, row.uid), `${row.name} is no longer in the class.`);
+      }, row.name));
+  }
+
+  async #addLearners() {
+    let accounts;
+    try {
+      accounts = (await this.#api.accounts()).accounts;
+    } catch (error) {
+      this.#run(() => { throw error; });
+      return;
+    }
+    const picker = new PeoplePicker({
+      name: 'admin-learners',
+      people: canJoin(accounts, this.#class.rows.map((row) => row.uid)).sort((a, b) => a.name.localeCompare(b.name)),
+      empty: 'Every learner with an active account is already in this class.',
+    });
+    const answer = { added: [], already: [], refused: [] };
+    await openDialog({
+      title: `Add learners to ${this.#class.class.name}`,
+      wide: true,
+      fields: [{ name: 'uids', control: picker }],
+      saveLabel: 'Add',
+      save: async ({ uids }) => {
+        if (!uids.length) throw new Error('Choose at least one learner.');
+        for (let from = 0; from < uids.length; from += UIDS_AT_ONCE) {
+          const part = await this.#api.addLearners(this.#classId, uids.slice(from, from + UIDS_AT_ONCE));
+          Object.keys(answer).forEach((key) => answer[key].push(...part[key]));
+        }
+      },
+      saved: () => this.#run(() => {}, addedText(answer)),
+    });
+  }
+
+  // ── Assignments ─────────────────────────────────────────────────────────────────────────
+
+  #mission(assignment) {
+    const cell = make('div', {}, make('strong', {}, assignment.title));
+    if (assignment.note) cell.append(make('br'), make('small', {}, assignment.note));
+    return cell;
+  }
+
+  #forWhom(assignment) {
+    if (assignment.whole_class) return 'Whole class';
+    const names = this.#class.rows.filter((row) => assignment.learners.includes(row.uid)).map((row) => row.name);
+    if (!names.length) return 'Nobody now';
+    return names.length > 3 ? `${names.length} learners` : names.join(', ');
+  }
+
+  #finished(assignment) {
+    return finishedCount(assignment.id, this.#class.rows);
+  }
+
+  #finishedText(assignment) {
+    const { finished, given } = this.#finished(assignment);
+    return `${finished} of ${given}`;
+  }
+
+  #assignmentButtons(assignment) {
+    return make('div', { className: 'ocs__links' },
+      button('Edit', 'accent', () => this.#edit(assignment), assignment.title),
+      button('Delete', 'alert-red', () => {
+        if (!window.confirm(`Delete the assignment ${assignment.title}? Learners stop seeing it. Their scores stay in their own progress.`)) return;
+        this.#run(() => this.#api.deleteAssignment(assignment.id), `${assignment.title} is no longer assigned.`);
+      }, assignment.title));
+  }
+
+  // The fields a new and an edited assignment share.
+  #assignmentFields(assignment = {}) {
+    const some = assignment.whole_class === false;
+    const picker = new PeoplePicker({
+      name: 'admin-assigned', people: this.#class.rows, chosen: assignment.learners, empty: 'Nobody is in this class.',
+    });
+    picker.element.hidden = !some;
+    return [
+      { name: 'note', label: 'Note for the learners (optional)', value: assignment.note, lines: 2, maxLength: 280 },
+      { name: 'minScore', label: 'Score needed, 0 to 100', type: 'number', min: 0, max: 100, value: assignment.min_score ?? 0 },
+      { name: 'due', label: 'Due (optional, in your time zone)', type: 'datetime-local', value: toField(assignment.due_at) },
+      {
+        name: 'who', label: 'For', value: some ? 'some' : 'all', options: [{ value: 'all', label: 'The whole class' }, { value: 'some', label: 'Only some learners' }],
+        onChange: (value) => { picker.element.hidden = value !== 'some'; },
+      },
+      { name: 'learners', control: picker },
+    ];
+  }
+
+  async #assign() {
+    let missions;
+    try {
+      missions = (await this.#api.missions()).missions;
+    } catch (error) {
+      this.#run(() => { throw error; });
+      return;
+    }
+    const titles = new Map(missions.map(({ id, title }) => [id, title]));
+    await openDialog({
+      title: 'Assign a mission',
+      wide: true,
+      fields: [{ name: 'mission', label: 'Mission', options: missionGroups(missions) }, ...this.#assignmentFields()],
+      saveLabel: 'Assign',
+      save: (values) => this.#api.addAssignment(this.#classId, { mission_id: values.mission, ...assignmentFrom(values) }),
+      saved: (values) => this.#run(() => {}, `${titles.get(values.mission)} is assigned.`),
+    });
+  }
+
+  #edit(assignment) {
+    return openDialog({
+      title: `Edit ${assignment.title}`,
+      wide: true,
+      fields: this.#assignmentFields(assignment),
+      // The field has no seconds, so an unchanged due date is compared as the field shows it.
+      save: (values) => this.#api.editAssignment(assignment.id, assignmentFrom(values, { dueBefore: fromField(toField(assignment.due_at)) })),
+      saved: () => this.#run(() => {}, `${assignment.title} is saved.`),
+    });
+  }
+}

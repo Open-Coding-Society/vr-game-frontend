@@ -50,6 +50,19 @@ export class AdminApi {
   editSection(section) { return this.#request('PUT', '/api/section', section); }
   deleteSection(abbreviation) { return this.#request('DELETE', '/api/section', { abbreviation }); }
 
+  missions() { return this.#request('GET', '/api/vr/missions'); }
+  classes() { return this.#request('GET', '/api/vr/classes'); }
+  addClass(name) { return this.#request('POST', '/api/vr/classes', { name }); }
+  renameClass(id, name) { return this.#request('PUT', `/api/vr/classes/${id}`, { name }); }
+  deleteClass(id) { return this.#request('DELETE', `/api/vr/classes/${id}`); }
+  /** The class, its assignments and every learner's result for each. */
+  classResults(id) { return this.#request('GET', `/api/vr/classes/${id}/results`); }
+  addLearners(id, uids) { return this.#request('POST', `/api/vr/classes/${id}/learners`, { uids }); }
+  removeLearner(id, uid) { return this.#request('DELETE', `/api/vr/classes/${id}/learners/${encodeURIComponent(uid)}`); }
+  addAssignment(classId, assignment) { return this.#request('POST', `/api/vr/classes/${classId}/assignments`, assignment); }
+  editAssignment(id, changes) { return this.#request('PUT', `/api/vr/assignments/${id}`, changes); }
+  deleteAssignment(id) { return this.#request('DELETE', `/api/vr/assignments/${id}`); }
+
   personas() { return this.#request('GET', '/api/persona'); }
   addPersona(persona) { return this.#request('POST', '/api/persona/create', persona); }
   editPersona(id, persona) { return this.#request('PUT', `/api/persona/update/${id}`, persona); }
