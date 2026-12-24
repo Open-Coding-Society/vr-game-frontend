@@ -18,6 +18,7 @@ school_year: "2026-2027"
 
   <div class="ocs__card" id="vp-message" hidden></div>
   <div class="ocs__card" id="vp-signin" hidden></div>
+  <div class="ocs__card" id="vp-assigned" hidden></div>
 
   {% for module in data.Modules %}
   <div class="ocs__card">
@@ -56,6 +57,7 @@ school_year: "2026-2027"
 <script type="module">
   // OCS VR pages use the team's own backend (vr-backend) and its accounts; see ocsvr-backend.js.
   import { vrURI, fetchOptions, mountVrSignIn } from '{{site.baseurl}}/assets/js/projects/capstone/ocsvr-backend.js';
+  import { showAssigned } from '{{site.baseurl}}/assets/js/projects/ocsvr/assigned.js';
 
   const el = (id) => document.getElementById(id);
 
@@ -128,6 +130,15 @@ school_year: "2026-2027"
     el("vp-meta").textContent = `${s.modules_completed ?? 0} missions finished, ${s.sessions_completed ?? 0} sessions completed.`;
   }
 
+  async function myAssignments() {
+    const res = await fetch(`${vrURI}/api/vr/assignments`, fetchOptions);
+    if (!res.ok) throw new Error(`vr-backend answered ${res.status}`);
+    return res.json();
+  }
+
+  // The admin panel's Classes tab links here with ?learner=<uid>, to open that learner's progress.
+  const linkedLearner = new URLSearchParams(window.location.search).get("learner");
+
   async function start() {
     try {
       const idRes = await fetch(`${vrURI}/api/id`, fetchOptions);
@@ -136,6 +147,12 @@ school_year: "2026-2027"
         return;
       }
       const me = await idRes.json();
+      if (linkedLearner && linkedLearner !== me.uid) {
+        el("vp-uid").value = linkedLearner;
+        await load(linkedLearner, `Progress for ${linkedLearner}`);
+        return;
+      }
+      showAssigned(el("vp-assigned"), myAssignments);
       await load(me.uid, "My progress");
     } catch (err) {
       showMessage("Can't reach the training API right now.");
@@ -145,7 +162,9 @@ school_year: "2026-2027"
   el("vp-lookup").addEventListener("submit", async (event) => {
     event.preventDefault();
     const uid = el("vp-uid").value.trim();
-    if (uid) await load(uid, `Progress for ${uid}`);
+    if (!uid) return;
+    el("vp-assigned").hidden = true;
+    await load(uid, `Progress for ${uid}`);
   });
 
   start();
