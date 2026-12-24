@@ -7,6 +7,7 @@
   right: 0;
   top: 60px; /* adjust as needed */
   width: 200px;
+  background: var(--navbar-surface);
   box-shadow: 0 2px 8px rgba(0,0,0,0.1);
   z-index: 1000;
 }
@@ -16,7 +17,18 @@
   display: flex;
 }
 
+// header.html draws the menu icon itself, so the theme's own icon (from a Font Awesome
+// version this site does not load) would only add an empty box on top of it.
+.site-nav #nav-trigger.nav-trigger ~ label[for="nav-trigger"] .menu-icon::before {
+  content: none;
+}
+
 @media (min-width: 600px) {
+  // As tall as the row the logo sits in, so the links line up with the logo.
+  .site-nav {
+    min-height: 54px;
+  }
+
   .site-nav .trigger {
     display: flex !important;
     position: static;
