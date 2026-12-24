@@ -54,9 +54,6 @@ pre.ocs__frame {
   padding: $spacing-md;
   color: var(--pref-text-color);
 
-  // A long address or file name wraps, so it can't push the page wider than a phone.
-  code { overflow-wrap: anywhere; }
-
   &--header {
     grid-column: 1 / -1;
     font-size: $text-xl;
