@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { AdminApi } from '../js/admin-api.js';
-import { addedText, assignmentFrom, canJoin, finishedCount, missionGroups } from '../js/admin-classes.js';
+import { addedText, assignmentFrom, canJoin, editedAssignment, finishedCount, missionGroups } from '../js/admin-classes.js';
 import { matchingPeople } from '../js/admin-people.js';
 import { fromField, scoreText, showTime, statusOf, toField } from '../js/assignment-words.js';
 
@@ -45,6 +45,18 @@ test('an assignment form becomes what vr-backend takes', () => {
   // Learners ticked before choosing the whole class again don't narrow it.
   assert.equal(assignmentFrom({ ...FORM, who: 'all', learners: ['hop'] }).learners, null);
   assert.throws(() => assignmentFrom({ ...FORM, who: 'some' }), /at least one learner/);
+});
+
+test('an edit sends the learners only when they changed', () => {
+  const sends = (assignment, learners) => 'learners' in editedAssignment(assignment, { note: '', learners });
+  const everyone = { whole_class: true, learners: [] };
+  const some = { whole_class: false, learners: ['hop', 'ada'] };
+  assert.equal(sends(everyone, null), false);
+  assert.equal(sends(everyone, ['hop']), true);
+  assert.equal(sends(some, ['ada', 'hop']), false);
+  assert.equal(sends(some, ['ada']), true);
+  assert.equal(sends(some, ['ada', 'gm']), true);
+  assert.equal(sends(some, null), true);
 });
 
 test('a due date in the past is refused, unless it is the one the assignment already had', () => {

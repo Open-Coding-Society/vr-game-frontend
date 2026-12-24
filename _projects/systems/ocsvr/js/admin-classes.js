@@ -44,6 +44,14 @@ export function assignmentFrom(values, { now = Date.now(), dueBefore = null } = 
   };
 }
 
+/** An edited form without the learners when they are the same as before, so that only a real change is sent. */
+export function editedAssignment(assignment, form) {
+  const { learners, ...changes } = form;
+  const same = assignment.whole_class ? learners === null : learners !== null && learners.length === assignment.learners.length
+    && learners.every((uid) => assignment.learners.includes(uid));
+  return same ? changes : form;
+}
+
 /** One sentence for what vr-backend said about the learners it was asked to add. */
 export function addedText({ added, already, refused }) {
   const parts = [`${added.length} ${added.length === 1 ? 'learner is' : 'learners are'} added.`];
@@ -377,7 +385,9 @@ export class ClassesTab {
       wide: true,
       fields: this.#assignmentFields(assignment),
       // The field has no seconds, so an unchanged due date is compared as the field shows it.
-      save: (values) => this.#api.editAssignment(assignment.id, assignmentFrom(values, { dueBefore: fromField(toField(assignment.due_at)) })),
+      save: (values) => this.#api.editAssignment(assignment.id, editedAssignment(
+        assignment, assignmentFrom(values, { dueBefore: fromField(toField(assignment.due_at)) }),
+      )),
       saved: () => this.#run(() => {}, `${assignment.title} is saved.`),
     });
   }
