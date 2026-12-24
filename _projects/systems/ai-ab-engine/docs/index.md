@@ -33,7 +33,7 @@ One line in `_includes/head-custom.html`:
 
 `data-site-baseurl` is rendered by Liquid and passed to the SDK so GameEngine asset paths resolve correctly on GitHub Pages.
 
-The global include now points at the deployed Vercel engine, so production pages fetch the same SDK that the dashboard manages.
+The OCS VR website leaves this line out, so no page here loads the SDK. On a site that has it, production pages fetch the same SDK that the dashboard manages.
 
 ## Game Variant
 
