@@ -18,7 +18,7 @@ capstone_project:
   links:
     frontend: https://github.com/Open-Coding-Society/vr-game-frontend
     backend: https://github.com/Open-Coding-Society/vr-backend
-    demo: https://open-coding-society.github.io/ocs_frontend/
+    demo: https://open-coding-society.github.io/vr-game-frontend/
 ---
 
 <!-- markdownlint-capture -->
@@ -60,7 +60,7 @@ capstone_project:
     <a class="ocs__btn ocs__btn--icon alert-yellow iridescent" href="https://github.com/Open-Coding-Society/vr-backend" target="_blank" rel="noreferrer noopener">
         <span>Backend Repository</span>
     </a>
-    <a class="ocs__btn iridescent" href="https://open-coding-society.github.io/ocs_frontend/" target="_blank" rel="noreferrer noopener">Our Live Site ↗</a>
+    <a class="ocs__btn iridescent" href="https://open-coding-society.github.io/vr-game-frontend/" target="_blank" rel="noreferrer noopener">Our Live Site ↗</a>
 </div>
 
 <br>
