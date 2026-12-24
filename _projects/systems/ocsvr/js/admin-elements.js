@@ -110,35 +110,42 @@ export class AdminTable {
 
 function control(field) {
   const shared = { id: `admin-field-${field.name}`, name: field.name, required: Boolean(field.required), className: 'ocs__input' };
+  const choice = (option) => (option.options
+    ? make('optgroup', { label: option.label }, ...option.options.map(choice))
+    : make('option', { value: option.value ?? option }, option.label ?? option));
   if (field.options) {
-    const select = make('select', shared, ...field.options.map((option) => (
-      make('option', { value: option.value ?? option }, option.label ?? option)
-    )));
+    const select = make('select', { ...shared, onchange: () => field.onChange?.(select.value) }, ...field.options.map(choice));
     select.value = field.value ?? select.value;
     return select;
   }
-  if (field.lines) return make('textarea', { ...shared, rows: field.lines, value: field.value ?? '' });
-  return make('input', { ...shared, type: field.type ?? 'text', min: field.min, max: field.max, value: field.value ?? '' });
+  if (field.lines) return make('textarea', { ...shared, rows: field.lines, maxLength: field.maxLength, value: field.value ?? '' });
+  return make('input', {
+    ...shared, type: field.type ?? 'text', min: field.min, max: field.max, maxLength: field.maxLength, value: field.value ?? '',
+  });
 }
 
 /**
- * Opens a dialog with one field for each of `fields` ({name, label, value, required, type, min, max, lines,
- * options}) and resolves when it closes. `save(values)` runs on submit: the dialog stays open and shows the
- * reason when that fails. `saved(values)` runs once it has closed. Without `save`, the fields are only shown.
+ * Opens a dialog with one field for each of `fields` ({name, label, value, required, type, min, max, maxLength,
+ * lines, options, onChange}) and resolves when it closes. An option can be a group of them: {label, options}. A field
+ * can bring its own `control` instead, with an `element` and a `value`. `save(values)` runs on submit: the dialog
+ * stays open and shows the reason when that fails. `saved(values)` runs once it has closed. Without `save`, the
+ * fields are only shown.
  */
-export function openDialog({ title, text, fields = [], saveLabel = 'Save', save, saved }) {
+export function openDialog({ title, text, fields = [], saveLabel = 'Save', save, saved, wide = false }) {
   const problem = make('p', { className: 'ocs__text', role: 'alert' });
-  const controls = fields.map(control);
+  const controls = fields.map((field) => field.control ?? control(field));
   if (!save) controls.forEach((element) => { element.disabled = true; });
   const submit = save ? make('button', { type: 'submit', className: 'ocs__btn medium accent fill' }, saveLabel) : null;
   const close = make('button', { type: 'button', className: 'ocs__btn medium' }, save ? 'Cancel' : 'Close');
   const form = make('form', { className: 'ocs__stack' },
     text ? make('p', { className: 'ocs__text' }, text) : null,
-    ...fields.map((field, index) => make('div', { className: 'ocs__field' },
-      make('label', { className: 'ocs__label', htmlFor: controls[index].id }, field.label), controls[index])),
+    ...fields.map((field, index) => (field.control
+      ? field.control.element
+      : make('div', { className: 'ocs__field' },
+        make('label', { className: 'ocs__label', htmlFor: controls[index].id }, field.label), controls[index]))),
     problem,
     make('div', { className: 'ocs__modal-actions' }, close, submit));
-  const dialog = make('dialog', { className: 'ocs__modal-card', 'aria-labelledby': 'admin-dialog-title' },
+  const dialog = make('dialog', { className: `ocs__modal-card${wide ? ' ocs__modal-card--wide' : ''}`, 'aria-labelledby': 'admin-dialog-title' },
     make('div', { className: 'ocs__modal-header' }, make('h3', { className: 'ocs__modal-title', id: 'admin-dialog-title' }, title)),
     form);
 
@@ -150,7 +157,7 @@ export function openDialog({ title, text, fields = [], saveLabel = 'Save', save,
       submit.disabled = true;
       problem.textContent = '';
       try {
-        const values = Object.fromEntries(controls.map((element) => [element.name, element.value]));
+        const values = Object.fromEntries(controls.map((element, index) => [fields[index].name, element.value]));
         await save(values);
         dialog.close();
         saved?.(values);
