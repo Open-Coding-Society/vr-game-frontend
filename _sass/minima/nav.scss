@@ -23,7 +23,8 @@
   content: none;
 }
 
-@media (min-width: 600px) {
+// The theme's phone header reaches up to and including 600px.
+@media (min-width: 601px) {
   // As tall as the row the logo sits in, so the links line up with the logo.
   .site-nav {
     min-height: 54px;
