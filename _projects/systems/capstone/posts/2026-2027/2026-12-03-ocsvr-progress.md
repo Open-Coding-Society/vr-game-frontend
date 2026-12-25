@@ -18,7 +18,9 @@ school_year: "2026-2027"
 
   <div class="ocs__card" id="vp-message" hidden></div>
   <div class="ocs__card" id="vp-signin" hidden></div>
+  <div class="ocs__card" id="vp-assigned" hidden></div>
 
+  <div class="ocs__stack" id="vp-modules">
   {% for module in data.Modules %}
   <div class="ocs__card">
     <h3 class="ocs__section-title">{{ module.title }}</h3>
@@ -42,6 +44,7 @@ school_year: "2026-2027"
     </div>
   </div>
   {% endfor %}
+  </div>
 
   <form class="ocs__card ocs__stack" id="vp-lookup">
     <h3 class="ocs__section-title">Look up a student (teachers)</h3>
@@ -56,6 +59,8 @@ school_year: "2026-2027"
 <script type="module">
   // OCS VR pages use the team's own backend (vr-backend) and its accounts; see ocsvr-backend.js.
   import { vrURI, fetchOptions, mountVrSignIn } from '{{site.baseurl}}/assets/js/projects/capstone/ocsvr-backend.js';
+  import { showAssigned } from '{{site.baseurl}}/assets/js/projects/ocsvr/assigned.js';
+  import { missionCards } from '{{site.baseurl}}/assets/js/projects/ocsvr/mission-cards.js';
 
   const el = (id) => document.getElementById(id);
 
@@ -93,7 +98,7 @@ school_year: "2026-2027"
       const m = byModule.get(row.dataset.mission);
       if (!m) return;
       const pill = row.querySelector('[data-field="status"]');
-      pill.textContent = m.completed ? "Done" : "Started";
+      pill.textContent = m.completed ? "Finished" : "Started";
       pill.className = "ocs__status-pill " + (m.completed ? "ocs__status-pill--good" : "ocs__status-pill--neutral");
       row.querySelector('[data-field="best_score"]').textContent = m.best_score ?? "—";
       row.querySelector('[data-field="best_duration_s"]').textContent = minutes(m.best_duration_s);
@@ -101,10 +106,23 @@ school_year: "2026-2027"
     });
   }
 
+  const intro = el("vp-meta").textContent;
+
+  // Also when a sign-in ends while the page is open: nobody else sees the last person's scores.
   function showVrSignIn() {
+    resetRows();
+    el("vp-title").textContent = "My progress";
+    el("vp-meta").textContent = intro;
+    el("vp-assigned").hidden = true;
+    el("vp-assigned").replaceChildren();
+    el("vp-uid").value = "";
+    document.getElementById("loginArea")?.replaceChildren("Login"); // the header is filled in only when a page loads
     el("vp-message").hidden = true;
-    mountVrSignIn(el("vp-signin"), start, "Sign in with your OCS VR account, the same one you use in the game, to see your progress.");
+    // Loaded again, so that the header shows the name too.
+    mountVrSignIn(el("vp-signin"), () => window.location.reload(), "Sign in with your OCS VR account, the same one you use in the game, to see your progress.");
   }
+
+  let me = null; // the signed-in account
 
   async function load(uid, label) {
     el("vp-message").hidden = true;
@@ -114,7 +132,9 @@ school_year: "2026-2027"
       return;
     }
     if (res.status === 403) {
-      showMessage("Only teachers and admins can look up another student's progress.");
+      showMessage(uid === me?.uid
+        ? "Guest accounts have no saved progress. Sign up for an account to keep your scores."
+        : "Only teachers and admins can look up another student's progress.");
       return;
     }
     if (!res.ok) {
@@ -125,8 +145,26 @@ school_year: "2026-2027"
     fill(progress);
     const s = progress.summary || {};
     el("vp-title").textContent = label;
-    el("vp-meta").textContent = `${s.modules_completed ?? 0} missions finished, ${s.sessions_completed ?? 0} sessions completed.`;
+    const count = (number, thing) => `${number} ${thing}${number === 1 ? "" : "s"}`;
+    el("vp-meta").textContent = `${count(s.modules_completed ?? 0, "mission")} finished, ${count(s.sessions_completed ?? 0, "session")} completed.`;
   }
+
+  async function myAssignments() {
+    const res = await fetch(`${vrURI}/api/vr/assignments`, fetchOptions);
+    if (!res.ok) throw Object.assign(new Error(`vr-backend answered ${res.status}`), { status: res.status });
+    return res.json();
+  }
+
+  // The page is built with the first two modules. Signed in, it lists every mission the game has. An answer without
+  // them, as from an older backend, leaves the page as it was built.
+  async function listMissions() {
+    const res = await fetch(`${vrURI}/api/vr/missions`, fetchOptions).catch(() => null);
+    if (res?.ok) el("vp-modules").replaceChildren(...missionCards((await res.json()).missions));
+  }
+
+  // The admin panel's Classes tab links here with ?learner=<uid>, to open that learner's progress. For anyone
+  // but a teacher or an admin the page stays their own.
+  const linkedLearner = new URLSearchParams(window.location.search).get("learner");
 
   async function start() {
     try {
@@ -135,7 +173,14 @@ school_year: "2026-2027"
         showVrSignIn();
         return;
       }
-      const me = await idRes.json();
+      me = await idRes.json();
+      await listMissions();
+      if (linkedLearner && linkedLearner !== me.uid && (me.is_admin || me.is_teacher)) {
+        el("vp-uid").value = linkedLearner;
+        await load(linkedLearner, `Progress for ${linkedLearner}`);
+        return;
+      }
+      showAssigned(el("vp-assigned"), myAssignments);
       await load(me.uid, "My progress");
     } catch (err) {
       showMessage("Can't reach the training API right now.");
@@ -145,7 +190,9 @@ school_year: "2026-2027"
   el("vp-lookup").addEventListener("submit", async (event) => {
     event.preventDefault();
     const uid = el("vp-uid").value.trim();
-    if (uid) await load(uid, `Progress for ${uid}`);
+    if (!uid) return;
+    el("vp-assigned").hidden = true;
+    await load(uid, `Progress for ${uid}`);
   });
 
   start();

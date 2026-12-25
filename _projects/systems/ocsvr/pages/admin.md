@@ -1,7 +1,7 @@
 ---
 layout: opencs
 title: Admin Panel
-description: Manage OCS VR accounts, course sections and personas.
+description: Run your OCS VR classes, and manage accounts, course sections and personas.
 permalink: /admin/
 full_width: true
 search_exclude: true

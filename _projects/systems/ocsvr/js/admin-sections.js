@@ -36,6 +36,7 @@ export class SectionsTab {
 
   #add() {
     return openDialog({
+      run: this.#run,
       title: 'Add new section',
       fields: fieldsFor(),
       save: (values) => this.#api.addSection(values),
@@ -45,6 +46,7 @@ export class SectionsTab {
 
   #edit(section) {
     return openDialog({
+      run: this.#run,
       title: `Edit ${section.abbreviation}`,
       fields: fieldsFor(section),
       save: (values) => this.#api.editSection({ id: section.id, ...values }),
