@@ -51,8 +51,7 @@
 }
 
 .ocs__banner--toast {
-  // --panel-mid lets the page show through in the default theme, so it lies on the solid --panel.
-  background: linear-gradient(var(--panel-mid), var(--panel-mid)) var(--panel);
+  background-color: var(--panel-mid);
   box-shadow: $shadow-sm;
   transition: opacity 0.24s $ease-drawer, translate 0.24s $ease-drawer;
 

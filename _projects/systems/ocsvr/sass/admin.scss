@@ -1,5 +1,5 @@
 // The admin panel (pages/admin.md). It is built from the shared ocs__ grammar; this adds what the grammar has
-// no class for: fields that share a row, and headings that sort.
+// no class for: fields that share a row, headings that sort, and messages that lie over the table.
 
 $control-width: 14rem;
 
@@ -30,5 +30,10 @@ $control-width: 14rem;
 
   [aria-sort="descending"] &__sort::after {
     content: " \2193";
+  }
+
+  // The shared panel tone lets the page show through in the default theme.
+  .ocs__banner--toast {
+    background-color: var(--panel);
   }
 }
