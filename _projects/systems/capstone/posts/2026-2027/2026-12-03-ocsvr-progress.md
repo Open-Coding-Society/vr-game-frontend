@@ -10,11 +10,8 @@ school_year: "2026-2027"
 
 <!-- markdownlint-disable MD033 -->
 <div class="ocs__container ocs__container--fill ocs__stack">
-  <div class="ocs__card">
-    <div class="ocs__badge">OCS VR</div>
-    <h2 class="ocs__section-title ocs__section-title--page" id="vp-title" aria-level="1">My progress</h2>
-    <p class="ocs__description" id="vp-meta">Sign in with the same OCS account you use in the game. Every mission you finish is ticked here with your best score.</p>
-  </div>
+  <h2 class="ocs__section-title ocs__section-title--page" id="vp-title" aria-level="1">My progress</h2>
+  <p class="ocs__text" id="vp-meta">Sign in with the same OCS account you use in the game. Every mission you finish is ticked here with your best score.</p>
 
   <div class="ocs__card" id="vp-message" hidden></div>
   <div class="ocs__card" id="vp-signin" hidden></div>
@@ -22,14 +19,16 @@ school_year: "2026-2027"
 
   <div class="ocs__stack" id="vp-modules"></div>
 
+  <div id="vp-staff" hidden>
   <form class="ocs__card ocs__stack" id="vp-lookup">
-    <h3 class="ocs__section-title">Look up a student (teachers)</h3>
+    <h3 class="ocs__section-title">Look up a student</h3>
     <div class="ocs__field">
       <label class="ocs__label" for="vp-uid">Student uid</label>
       <input class="ocs__input" id="vp-uid" maxlength="120" autocomplete="off" required>
     </div>
     <button type="submit" class="ocs__btn pill accent fill">Show progress</button>
   </form>
+  </div>
 </div>
 
 <script type="module">
@@ -87,6 +86,7 @@ school_year: "2026-2027"
   // Also when a sign-in ends while the page is open: nobody else sees the last person's scores.
   function showVrSignIn() {
     el("vp-modules").replaceChildren();
+    el("vp-staff").hidden = true;
     el("vp-title").textContent = "My progress";
     el("vp-meta").textContent = intro;
     el("vp-assigned").hidden = true;
@@ -150,8 +150,10 @@ school_year: "2026-2027"
         return;
       }
       me = await idRes.json();
+      const isStaff = Boolean(me.is_admin || me.is_teacher);
+      el("vp-staff").hidden = !isStaff;
       await listMissions();
-      if (linkedLearner && linkedLearner !== me.uid && (me.is_admin || me.is_teacher)) {
+      if (linkedLearner && linkedLearner !== me.uid && isStaff) {
         el("vp-uid").value = linkedLearner;
         await load(linkedLearner, `Progress for ${linkedLearner}`);
         return;
