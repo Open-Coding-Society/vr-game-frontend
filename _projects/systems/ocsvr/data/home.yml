@@ -54,9 +54,15 @@ scenes:
       still: surprise-still.jpg
       alt: "The story's ending: the lights come on one by one on a switch, a router and four Raspberry Pi computers, then in the whole room"
 
+  - title: "Do what your teacher assigned"
+    text: "A teacher makes a class on this site and assigns missions, with a note, a score to reach and a due date. They show up in the game when you sign in, and the teacher sees your result when you finish."
+    picture:
+      file: assigned-missions.jpg
+      alt: "The game's Assigned page with three missions: one waiting to send, one to do and one done with a score of 90"
+
 missions:
   title: "What's in the game"
-  text: "There are 30 tasks in six modules. Every one except the first practice task is scored on your mistakes."
+  text: "There are 30 tasks in six modules. Every one is scored, and each mistake costs points."
   modules:
     - name: "Set up a pre-built PC"
       tasks: 4
@@ -66,7 +72,7 @@ missions:
       covers: "What each part does, assembly, CPU and GPU work, finding a fault"
     - name: "Build Challenges"
       tasks: 3
-      covers: "Hitting a target on a budget of $400, $800 or $1,500"
+      covers: "Hitting a target on a budget of $450, $800 or $1,500"
     - name: "Build a Network"
       tasks: 9
       covers: "Switches, routers, packets, failures, redundancy, a server rack"
@@ -79,10 +85,10 @@ missions:
 
 progress:
   title: "Your scores are here too"
-  text: "Sign in to the game and to this site with the same account. Each scored task you finish while signed in is saved with its score, time and tries, and teachers can look up a student."
+  text: "Sign in to the game and to this site with the same account. Each task you finish while signed in is saved with its score, time and tries. My progress also shows what a teacher has assigned to you, and teachers see how their class is doing."
   links:
     - title: "My progress"
-      text: "Your best score and time on each mission"
+      text: "Your assigned missions, and your best score and time on each one"
       url: /capstone/ocsvr/progress/
     - title: "Personal best"
       text: "How far you've come since your first run"
