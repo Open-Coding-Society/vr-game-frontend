@@ -20,6 +20,7 @@ school_year: "2026-2027"
   <div class="ocs__card" id="vp-signin" hidden></div>
   <div class="ocs__card" id="vp-assigned" hidden></div>
 
+  <div class="ocs__stack" id="vp-modules">
   {% for module in data.Modules %}
   <div class="ocs__card">
     <h3 class="ocs__section-title">{{ module.title }}</h3>
@@ -43,6 +44,7 @@ school_year: "2026-2027"
     </div>
   </div>
   {% endfor %}
+  </div>
 
   <form class="ocs__card ocs__stack" id="vp-lookup">
     <h3 class="ocs__section-title">Look up a student (teachers)</h3>
@@ -58,6 +60,7 @@ school_year: "2026-2027"
   // OCS VR pages use the team's own backend (vr-backend) and its accounts; see ocsvr-backend.js.
   import { vrURI, fetchOptions, mountVrSignIn } from '{{site.baseurl}}/assets/js/projects/capstone/ocsvr-backend.js';
   import { showAssigned } from '{{site.baseurl}}/assets/js/projects/ocsvr/assigned.js';
+  import { missionCards } from '{{site.baseurl}}/assets/js/projects/ocsvr/mission-cards.js';
 
   const el = (id) => document.getElementById(id);
 
@@ -95,7 +98,7 @@ school_year: "2026-2027"
       const m = byModule.get(row.dataset.mission);
       if (!m) return;
       const pill = row.querySelector('[data-field="status"]');
-      pill.textContent = m.completed ? "Done" : "Started";
+      pill.textContent = m.completed ? "Finished" : "Started";
       pill.className = "ocs__status-pill " + (m.completed ? "ocs__status-pill--good" : "ocs__status-pill--neutral");
       row.querySelector('[data-field="best_score"]').textContent = m.best_score ?? "—";
       row.querySelector('[data-field="best_duration_s"]').textContent = minutes(m.best_duration_s);
@@ -136,6 +139,13 @@ school_year: "2026-2027"
     return res.json();
   }
 
+  // The page is built with the first two modules. Signed in, it lists every mission the game has. An answer without
+  // them, as from an older backend, leaves the page as it was built.
+  async function listMissions() {
+    const res = await fetch(`${vrURI}/api/vr/missions`, fetchOptions).catch(() => null);
+    if (res?.ok) el("vp-modules").replaceChildren(...missionCards((await res.json()).missions));
+  }
+
   // The admin panel's Classes tab links here with ?learner=<uid>, to open that learner's progress.
   const linkedLearner = new URLSearchParams(window.location.search).get("learner");
 
@@ -147,6 +157,7 @@ school_year: "2026-2027"
         return;
       }
       const me = await idRes.json();
+      await listMissions();
       if (linkedLearner && linkedLearner !== me.uid) {
         el("vp-uid").value = linkedLearner;
         await load(linkedLearner, `Progress for ${linkedLearner}`);

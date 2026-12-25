@@ -1,12 +1,12 @@
 // "Assigned to you" on My Progress (/capstone/ocsvr/progress/): what the signed-in learner has been given, and how
 // each one is going. vr-backend answers with that learner's assignments only.
-import { make } from './admin-elements.js';
+import { lines, make } from './admin-elements.js';
 import { scoreText, showTime, statusOf } from './assignment-words.js';
 
 const line = (assignment) => {
   const { text, pill } = statusOf(assignment);
   const mission = make('td', {}, make('strong', {}, assignment.title));
-  if (assignment.note) mission.append(make('br'), assignment.note);
+  if (assignment.note) mission.append(make('br'), ...lines(assignment.note));
   return make('tr', {},
     mission,
     make('td', {}, assignment.class_name),
