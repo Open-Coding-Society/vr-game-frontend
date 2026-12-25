@@ -7,7 +7,7 @@ intro:
   text: "OCS VR is a game for the Meta Quest that teaches AP CSP Unit 4, computer systems and networks. You pick up the parts, seat them, wire them together and find out what breaks. It also plays on a laptop with a mouse."
   picture:
     file: build-your-own-pc.jpg
-    alt: "A finished build in the game: motherboard, processor and memory on the desk mat, three rows of spare parts, and a monitor that reads Desktop ready"
+    alt: "A finished PC in the game with its score, and a monitor that says what the build can do"
 
 modes:
   title: "Pick how you want to play"
@@ -26,13 +26,33 @@ scenes:
   - title: "Put a PC together"
     text: "Choose a motherboard, processor, memory, drive, graphics card and power supply. A part that doesn't fit is turned away. If the power supply is too small the PC won't start, and the monitor tells you why."
     picture:
-      file: connect-the-cables.jpg
-      alt: "The back of a PC tower turned towards the player, with HDMI, keyboard and mouse cables waiting on the desk"
+      file: part-snaps-in.gif
+      still: part-snaps-in-still.jpg
+      alt: "A processor is carried over the motherboard and snaps into its socket"
+  - title: "Press the power button"
+    text: "When everything is in and wired, switch it on. The memory lights up, the fan turns and the monitor starts. If something is missing, you go back in and find it."
+    picture:
+      file: pc-starts.gif
+      still: pc-starts-still.jpg
+      alt: "A finger presses the red power button on an open PC, its memory lights up and the monitor starts"
   - title: "Wire a network, then break it"
     text: "Join two computers, add a switch and a router, and watch the packets go. Then a cable fails, and you find out whether your network has another way round."
     picture:
-      file: open-world-network.jpg
-      alt: "Two computers on the desk, each cabled to a network switch between them"
+      file: cable-plugs-in.gif
+      still: cable-plugs-in-still.jpg
+      alt: "An Ethernet cable is plugged into a port on a network switch and the port's light turns green"
+  - title: "Follow a packet through the internet"
+    text: "Routers pass each packet on, one hop at a time. When a link breaks, the packets go round it and still arrive."
+    picture:
+      file: packet-route.gif
+      still: packet-route-still.jpg
+      alt: "Packets reach a router, can't use the broken link ahead, and go round through another router to the server"
+  - title: "See what you built come to life"
+    text: "Missions earn stars and badges, and your lab fills up as you learn. Finish a chapter of the story and everything you connected switches on at once. This ending was filmed with a sample save."
+    picture:
+      file: surprise.gif
+      still: surprise-still.jpg
+      alt: "The story's ending: the lights come on one by one on a switch, a router and four Raspberry Pi computers, then in the whole room"
 
 missions:
   title: "What's in the game"
