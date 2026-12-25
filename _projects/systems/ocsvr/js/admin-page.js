@@ -65,11 +65,12 @@ export async function startAdminPage({ root, flask, baseurl }) {
     return loaded !== false;
   }
 
-  // One change to the data, then the open tab again with what is saved now.
-  async function run(work, done) {
+  // One change to the data, then the open tab again with what is saved now. `stays` keeps the message on screen,
+  // and `needsLoad` leaves it out when the tab couldn't load, for a refresh, where loading is all there was to do.
+  async function run(work, done, { stays = false, needsLoad = false } = {}) {
     try {
       await work();
-      say(await reload() ? done : '');
+      say(await reload() || !needsLoad ? done : '', stays);
     } catch (error) {
       say(error.message, true);
     }

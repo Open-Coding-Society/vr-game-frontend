@@ -32,7 +32,11 @@ export function button(text, look, onClick, about) {
 export function problem(text, tryAgain) {
   return make('div', { className: 'ocs__banner ocs__banner--bad', role: 'status' },
     make('p', { className: 'ocs__banner-text' }, text),
-    make('button', { type: 'button', className: 'ocs__btn ocs__banner-action', onclick: tryAgain }, 'Try again'));
+    make('button', {
+      type: 'button',
+      className: 'ocs__btn ocs__banner-action',
+      onclick: (event) => { event.currentTarget.disabled = true; tryAgain(); }, // one click, one try
+    }, 'Try again'));
 }
 
 /** Rows whose text has every word searched for, in any column. */

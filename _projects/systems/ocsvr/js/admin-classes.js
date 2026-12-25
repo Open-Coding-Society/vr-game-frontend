@@ -144,11 +144,14 @@ export class ClassesTab {
   }
 
   // Something a dialog needs first. The button that asked is off meanwhile, so a second click can't open it twice.
+  // Null when it failed, or when the class was left before it came.
   async #fetch(event, get) {
     const asked = event.currentTarget;
+    const askedIn = this.#classId;
     asked.disabled = true;
     try {
-      return await get();
+      const answer = await get();
+      return this.#classId === askedIn && this.element.isConnected ? answer : null;
     } catch (error) {
       this.#run(() => { throw error; });
       return null;
@@ -224,7 +227,7 @@ export class ClassesTab {
     this.element.replaceChildren(
       make('div', { className: 'ocs__links' },
         make('a', { className: 'ocs__btn small', href: '#classes' }, 'All classes'),
-        button('Refresh', '', () => this.#run(() => {}, 'Up to date.')),
+        button('Refresh', '', () => this.#run(() => {}, 'Up to date.', { needsLoad: true })),
         button('Rename', '', () => this.#rename(vrClass), vrClass.name),
         button('Delete', 'alert-red', () => this.#deleteClass(vrClass), vrClass.name)),
       make('h2', { className: 'ocs__section-title' }, vrClass.name),
@@ -319,7 +322,8 @@ export class ClassesTab {
           Object.keys(answer).forEach((key) => answer[key].push(...part[key]));
         }
       },
-      saved: () => this.#run(() => {}, addedText(answer)),
+      // Who was left out, and why, stays until it has been read.
+      saved: () => this.#run(() => {}, addedText(answer), { stays: answer.refused.length > 0 }),
     });
   }
 
