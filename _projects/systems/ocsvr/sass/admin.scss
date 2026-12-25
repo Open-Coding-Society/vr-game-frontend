@@ -45,15 +45,4 @@ $control-width: 14rem;
   td .ocs__links {
     margin: 0;
   }
-
-  // A stack sets its own display, which would show it although it is hidden.
-  [hidden] {
-    display: none;
-  }
-
-  // Choosing people with the keyboard: the whole row shows where the focus is.
-  .ocs__menu-item:focus-within {
-    outline: 2px solid var(--pref-accent-color);
-    outline-offset: -2px;
-  }
 }
