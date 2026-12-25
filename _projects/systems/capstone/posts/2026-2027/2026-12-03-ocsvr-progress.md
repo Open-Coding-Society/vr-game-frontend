@@ -33,10 +33,14 @@ school_year: "2026-2027"
 
 <script type="module">
   // OCS VR pages use the team's own backend (vr-backend) and its accounts; see ocsvr-backend.js.
-  import { vrURI, fetchOptions, mountVrSignIn } from '{{site.baseurl}}/assets/js/projects/capstone/ocsvr-backend.js';
+  import { baseurl, pythonURI, javaURI, fetchOptions, springEnabled } from '{{site.baseurl}}/assets/js/api/config.js';
+  import { createBackends } from '{{site.baseurl}}/assets/js/login/backend.js';
+  import { showSignedOut } from '{{site.baseurl}}/assets/js/login/navbar-login.js';
+  import { mountVrSignIn } from '{{site.baseurl}}/assets/js/projects/capstone/ocsvr-backend.js';
   import { showAssigned } from '{{site.baseurl}}/assets/js/projects/ocsvr/assigned.js';
   import { missionCards } from '{{site.baseurl}}/assets/js/projects/ocsvr/mission-cards.js';
 
+  const { flask } = createBackends({ pythonURI, javaURI, fetchOptions, springEnabled });
   const el = (id) => document.getElementById(id);
 
   function showMessage(text, linkText, linkHref) {
@@ -92,10 +96,7 @@ school_year: "2026-2027"
     el("vp-assigned").hidden = true;
     el("vp-assigned").replaceChildren();
     el("vp-uid").value = "";
-    // The header is filled in only when a page loads.
-    const account = document.getElementById("loginArea");
-    account?.replaceChildren("Login");
-    account?.setAttribute("href", "{{ '/login' | relative_url }}");
+    showSignedOut(el("loginArea"), baseurl);
     el("vp-message").hidden = true;
     // Loaded again, so that the header shows the name too.
     mountVrSignIn(el("vp-signin"), () => window.location.reload(), "Sign in with your OCS VR account, the same one you use in the game, to see your progress.");
@@ -105,22 +106,22 @@ school_year: "2026-2027"
 
   async function load(uid, label) {
     el("vp-message").hidden = true;
-    const res = await fetch(`${vrURI}/api/learners/${encodeURIComponent(uid)}/progress`, fetchOptions);
-    if (res.status === 401) {
-      showVrSignIn();
+    let progress;
+    try {
+      progress = await flask.request(`/api/learners/${encodeURIComponent(uid)}/progress`);
+    } catch (error) {
+      if (error.status === 401) {
+        showVrSignIn();
+      } else if (error.status === 403) {
+        showMessage(uid === me?.uid
+          ? "Guest accounts have no saved progress. Sign up for an account to keep your scores."
+          : "Only teachers and admins can look up another student's progress.");
+      } else {
+        console.warn("OCS VR: could not load the progress", error);
+        showMessage(error.status ? `The training API answered ${error.status}. Try again later.` : "Can't reach the training API right now.");
+      }
       return;
     }
-    if (res.status === 403) {
-      showMessage(uid === me?.uid
-        ? "Guest accounts have no saved progress. Sign up for an account to keep your scores."
-        : "Only teachers and admins can look up another student's progress.");
-      return;
-    }
-    if (!res.ok) {
-      showMessage(`The training API answered ${res.status}. Try again later.`);
-      return;
-    }
-    const progress = await res.json();
     fill(progress);
     const s = progress.summary || {};
     el("vp-title").textContent = label;
@@ -128,17 +129,20 @@ school_year: "2026-2027"
     el("vp-meta").textContent = `${count(s.modules_completed ?? 0, "mission")} finished, ${count(s.sessions_completed ?? 0, "session")} completed.`;
   }
 
-  async function myAssignments() {
-    const res = await fetch(`${vrURI}/api/vr/assignments`, fetchOptions);
-    if (!res.ok) throw Object.assign(new Error(`vr-backend answered ${res.status}`), { status: res.status });
-    return res.json();
-  }
-
   // Every mission the game has, as rows for fill(). Only for someone signed in: without results, a list of
   // missions that all say "Not yet" would look like somebody's.
   async function listMissions() {
-    const res = await fetch(`${vrURI}/api/vr/missions`, fetchOptions);
-    if (res.ok) el("vp-modules").replaceChildren(...missionCards((await res.json()).missions));
+    try {
+      const { missions } = await flask.request("/api/vr/missions");
+      el("vp-modules").replaceChildren(...missionCards(missions));
+    } catch (error) {
+      if (error.status === 401 || error.status === 403) return; // the progress request says why
+      console.warn("OCS VR: could not load the missions", error);
+      const text = document.createElement("p");
+      text.className = "ocs__text";
+      text.textContent = "Can't load the list of missions right now. Reload the page to try again.";
+      el("vp-modules").replaceChildren(text);
+    }
   }
 
   // The admin panel's Classes tab links here with ?learner=<uid>, to open that learner's progress. For anyone
@@ -147,25 +151,22 @@ school_year: "2026-2027"
 
   async function start() {
     try {
-      const idRes = await fetch(`${vrURI}/api/id`, fetchOptions);
-      if (!idRes.ok) {
-        showVrSignIn();
-        return;
-      }
-      me = await idRes.json();
-      const isStaff = Boolean(me.is_admin || me.is_teacher);
-      await listMissions();
-      el("vp-staff").hidden = !isStaff;
-      if (linkedLearner && linkedLearner !== me.uid && isStaff) {
-        el("vp-uid").value = linkedLearner;
-        await load(linkedLearner, `Progress for ${linkedLearner}`);
-        return;
-      }
-      showAssigned(el("vp-assigned"), myAssignments);
-      await load(me.uid, "My progress");
-    } catch (err) {
-      showMessage("Can't reach the training API right now.");
+      me = await flask.request("/api/id");
+    } catch (error) {
+      if (error.status) showVrSignIn();
+      else showMessage("Can't reach the training API right now.");
+      return;
     }
+    const isStaff = Boolean(me.is_admin || me.is_teacher);
+    await listMissions();
+    el("vp-staff").hidden = !isStaff;
+    if (linkedLearner && linkedLearner !== me.uid && isStaff) {
+      el("vp-uid").value = linkedLearner;
+      await load(linkedLearner, `Progress for ${linkedLearner}`);
+      return;
+    }
+    showAssigned(el("vp-assigned"), () => flask.request("/api/vr/assignments"));
+    await load(me.uid, "My progress");
   }
 
   el("vp-lookup").addEventListener("submit", async (event) => {
