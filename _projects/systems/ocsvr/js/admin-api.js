@@ -1,5 +1,15 @@
-// The admin panel's requests to vr-backend, made through Login's Backend. Each one resolves with the answer's
-// JSON and rejects with an Error whose message is ready to show.
+// The admin panel's requests to vr-backend, made through Login's Backend.
+
+/** A request that didn't work: its message is ready to show, and `status` is the HTTP status, 0 with no answer. */
+export class AdminApiError extends Error {
+  constructor(message, status, cause) {
+    super(message, { cause });
+    this.name = 'AdminApiError';
+    this.status = status;
+  }
+}
+
+/** Each request resolves with the answer's JSON and rejects with an AdminApiError. */
 export class AdminApi {
   #flask;
   #onSignedOut;
@@ -20,7 +30,7 @@ export class AdminApi {
     } catch (error) {
       if (error.status === 401) this.#onSignedOut();
       const reason = error.status ? error.body?.message || `The backend answered ${error.status}.` : "Can't reach the OCS VR backend right now.";
-      throw new Error(reason, { cause: error });
+      throw new AdminApiError(reason, error.status ?? 0, error);
     }
   }
 

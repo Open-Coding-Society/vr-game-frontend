@@ -1,6 +1,7 @@
 // The admin panel's Accounts tab: the Guest Window, the account list with its filters, and each account's
 // buttons. vr-backend says which buttons an account gets (its `actions`) and checks again on every request.
-import { AdminTable, button, make, openDialog } from './admin-elements.js';
+import { AdminTable } from './admin-table.js';
+import { button, make } from './dom.js';
 
 const STATES = Object.freeze({
   active_verified: { text: 'Active', pill: 'good' },
@@ -21,6 +22,7 @@ export function filteredAccounts(accounts, { status, role }) {
 export class AccountsTab {
   #api;
   #run;
+  #dialogs;
   #data = null;
   #guestWindow = make('section', { className: 'ocs__card ocs__stack' });
   #filters = make('div', { className: 'ocsvr-admin__row' });
@@ -29,9 +31,10 @@ export class AccountsTab {
   #table;
 
   /** `run(work, done)` does one change, reloads the tab and says `done`, or says why it failed. */
-  constructor({ api, run }) {
+  constructor({ api, run, dialogs }) {
     this.#api = api;
     this.#run = run;
+    this.#dialogs = dialogs;
     this.#status.append(...STATUS_FILTERS.map(({ value, label }) => make('option', { value }, label)));
     this.#filters.append(
       make('div', { className: 'ocs__field' }, make('label', { className: 'ocs__label', htmlFor: 'admin-status' }, 'Status'), this.#status),
@@ -140,8 +143,7 @@ export class AccountsTab {
   }
 
   #changeRole({ uid, role }) {
-    return openDialog({
-      run: this.#run,
+    return this.#dialogs.open({
       title: `Change ${uid}'s role`,
       fields: [{ name: 'role', label: 'New role', value: role, options: this.#data.role_options }],
       save: (values) => this.#api.changeRole(uid, values.role),
@@ -152,8 +154,7 @@ export class AccountsTab {
   #verify({ uid, actions }) {
     const done = `${uid} is verified.`;
     if (!actions.verify_prompt_days) return this.#run(() => this.#api.verify(uid), done);
-    return openDialog({
-      run: this.#run,
+    return this.#dialogs.open({
       title: `Verify ${uid}`,
       fields: [{ name: 'days', label: 'Days until they must be verified again', type: 'number', min: 1, value: actions.verify_prompt_days, required: true }],
       saveLabel: 'Verify',

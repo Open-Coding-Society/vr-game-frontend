@@ -1,6 +1,6 @@
 // My Progress's cards, one for each part of the game, from the missions vr-backend has (GET /api/vr/missions).
 // The page fills each row in from the learner's progress, by the mission's id.
-import { make } from './admin-elements.js';
+import { make } from './dom.js';
 
 const FIELDS = Object.freeze(['best_score', 'best_duration_s', 'attempts']);
 

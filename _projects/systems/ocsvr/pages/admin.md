@@ -19,11 +19,13 @@ search_exclude: true
 <script type="module">
   import { baseurl, pythonURI, javaURI, fetchOptions, springEnabled } from '{{ site.baseurl }}/assets/js/api/config.js';
   import { createBackends } from '{{ site.baseurl }}/assets/js/login/backend.js';
+  import { showSignedOut } from '{{ site.baseurl }}/assets/js/login/navbar-login.js';
   import { startAdminPage } from '{{ site.baseurl }}/assets/js/projects/ocsvr/admin-page.js';
 
   const backends = createBackends({ pythonURI, javaURI, fetchOptions, springEnabled });
   startAdminPage({
     root: document.querySelector('[data-admin]'), flask: backends.flask, baseurl,
+    onSignedOut: () => showSignedOut(document.getElementById('loginArea'), baseurl),
   });
 </script>
 {:/}
