@@ -31,6 +31,7 @@ function fakePage() {
   let html = '';
   const loginArea = {
     style: {}, href: '/preview/login', clicked: [],
+    setAttribute(name, value) { this[name] = value; },
     removeAttribute(name) { delete this[name]; },
     addEventListener(type, listener) { this.clicked.push(listener); },
     contains: (target) => target === loginArea || target === button || (html.includes('dropdown') && (target === menu || target === menu.link)),

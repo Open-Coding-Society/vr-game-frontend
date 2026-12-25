@@ -73,7 +73,7 @@ export function startNavbarLogin({ session, spring, baseurl, pythonURI, fetchOpt
                         });
                     } else {
                         // User is not authenticated, then "Login" link is shown
-                        loginArea.innerHTML = `<a href="${baseurl}/login">Login</a>`;
+                        showSignedOut(loginArea, baseurl);
                         waitForElement('.trigger', 20, 100).then(() => {
                             updateNavigation(false); // User is not logged in
                         });
@@ -85,7 +85,7 @@ export function startNavbarLogin({ session, spring, baseurl, pythonURI, fetchOpt
                     console.error("Error fetching credentials: ", err);
                     // Show login link on error
                     if (loginArea) {
-                        loginArea.innerHTML = `<a href="${baseurl}/login">Login</a>`;
+                        showSignedOut(loginArea, baseurl);
                     }
                     waitForElement('.trigger', 20, 100).then(() => {
                         updateNavigation(false); // Also update nav on error
@@ -189,6 +189,13 @@ export function startNavbarLogin({ session, spring, baseurl, pythonURI, fetchOpt
 }
 
 // The navbar's course link, chosen with Courses' course-entry rules from the student's classes.
+// The header with nobody signed in. A page whose sign-in ends while it is open calls this too, because the
+// header is filled in only when a page loads.
+export function showSignedOut(loginArea, baseurl) {
+    loginArea.setAttribute('href', `${baseurl}/login`);
+    loginArea.innerHTML = `<a href="${baseurl}/login">Login</a>`;
+}
+
 export function courseNavigation({ baseurl, pythonURI, fetchOptions, courseEntry }) {
     // Update navigation based on login status and courses
     async function updateNavigation(isLoggedIn) {
