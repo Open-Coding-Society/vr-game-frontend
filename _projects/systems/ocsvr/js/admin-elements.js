@@ -140,14 +140,22 @@ function control(field) {
   });
 }
 
+const openDialogs = new Set();
+
+/** Closes every open dialog: what it asked about is no longer on screen. */
+export function closeDialogs() {
+  [...openDialogs].forEach((dialog) => dialog.close());
+}
+
 /**
  * Opens a dialog with one field for each of `fields` ({name, label, value, required, type, min, max, maxLength,
  * lines, options, onChange}) and resolves when it closes. An option can be a group of them: {label, options}. A field
  * can bring its own `control` instead, with an `element` and a `value`. `save(values)` runs on submit: the dialog
- * stays open and shows the reason when that fails. `saved(values)` runs once it has closed. Without `save`, the
- * fields are only shown.
+ * stays open and shows the reason when that fails. `saved(values)` runs once it has closed. `run` is the panel's
+ * run(): when the backend refused a save and the dialog is then left, it loads the tab again, because what is on
+ * screen may be out of date. Without `save`, the fields are only shown.
  */
-export function openDialog({ title, text, fields = [], saveLabel = 'Save', save, saved, wide = false }) {
+export function openDialog({ title, text, fields = [], saveLabel = 'Save', save, saved, run, wide = false }) {
   const problem = make('p', { className: 'ocs__text', role: 'alert' });
   const controls = fields.map((field) => field.control ?? control(field));
   if (!save) controls.forEach((element) => { element.disabled = true; });
@@ -165,13 +173,28 @@ export function openDialog({ title, text, fields = [], saveLabel = 'Save', save,
     make('div', { className: 'ocs__modal-header' }, make('h3', { className: 'ocs__modal-title', id: 'admin-dialog-title' }, title)),
     form);
 
+  let saving = false;
+  let refusal = null; // the backend's last refusal, until the panel has been told
+  function tellPanel() {
+    const error = refusal;
+    refusal = null;
+    if (error) run?.(() => { throw error; });
+  }
+
   return new Promise((resolve) => {
     close.addEventListener('click', () => dialog.close());
-    dialog.addEventListener('close', () => { dialog.remove(); resolve(); });
+    dialog.addEventListener('close', () => {
+      openDialogs.delete(dialog);
+      dialog.remove();
+      if (!saving) tellPanel();
+      resolve();
+    });
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
       submit.disabled = true;
       problem.textContent = '';
+      saving = true;
+      refusal = null;
       try {
         const values = Object.fromEntries(controls.map((element, index) => [fields[index].name, element.value]));
         await save(values);
@@ -179,12 +202,16 @@ export function openDialog({ title, text, fields = [], saveLabel = 'Save', save,
         saved?.(values);
       } catch (error) {
         problem.textContent = error.message;
+        if (error.cause) refusal = error;
+        if (!dialog.isConnected) tellPanel(); // left while it was saving
       } finally {
+        saving = false;
         submit.disabled = false;
       }
     });
     // Inside the panel, so the dialog has the panel's font.
     (document.querySelector('.ocsvr-admin') ?? document.body).append(dialog);
+    openDialogs.add(dialog);
     dialog.showModal();
   });
 }

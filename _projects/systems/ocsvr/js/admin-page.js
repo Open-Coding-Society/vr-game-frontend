@@ -4,7 +4,7 @@
 import { AccountsTab } from './admin-accounts.js';
 import { AdminApi } from './admin-api.js';
 import { ClassesTab } from './admin-classes.js';
-import { make, problem } from './admin-elements.js';
+import { closeDialogs, make, problem } from './admin-elements.js';
 import { PersonasTab } from './admin-personas.js';
 import { SectionsTab } from './admin-sections.js';
 
@@ -21,7 +21,7 @@ const RESULT_STAYS_MS = 8000;
 export async function startAdminPage({ root, flask, baseurl }) {
   // Also when a sign-in ends while the panel, or one of its dialogs, is open.
   function showLogin() {
-    document.querySelectorAll('.ocsvr-admin dialog').forEach((dialog) => dialog.close());
+    closeDialogs();
     root.replaceChildren(make('p', { className: 'ocs__text', role: 'status' },
       'Log in to see the admin panel. ', make('a', { href: `${baseurl}/login` }, 'Log in')));
   }
@@ -59,21 +59,30 @@ export async function startAdminPage({ root, flask, baseurl }) {
     const focused = panel.contains(document.activeElement) ? nameOf(document.activeElement) : null;
     const loaded = await current.load();
     if (focused !== null && !panel.contains(document.activeElement)) {
-      const again = [...panel.querySelectorAll('button:enabled')].find((element) => nameOf(element) === focused);
+      const again = [...panel.querySelectorAll('button')].find((element) => !element.disabled && nameOf(element) === focused);
       (again ?? panel).focus({ preventScroll: true });
     }
     return loaded !== false;
   }
 
-  // One change to the data, then the open tab again with what is saved now. `stays` keeps the message on screen,
-  // and `needsLoad` leaves it out when the tab couldn't load, for a refresh, where loading is all there was to do.
+  // One change to the data, then the open tab again with what is saved now, also when the change was refused:
+  // then what is on screen may be out of date. `stays` keeps the message on screen, and `needsLoad` leaves it out
+  // when the tab couldn't load, for a refresh, where loading is all there was to do.
   async function run(work, done, { stays = false, needsLoad = false } = {}) {
+    let failure = null;
+    let loaded = false;
     try {
       await work();
-      say(await reload() || !needsLoad ? done : '', stays);
     } catch (error) {
-      say(error.message, true);
+      failure = error;
     }
+    try {
+      loaded = panel.isConnected && await reload();
+    } catch (error) {
+      failure ??= error;
+    }
+    if (failure) say(failure.message, true);
+    else say(loaded || !needsLoad ? done : '', stays);
   }
 
   const links = tabs.map(({ name, title }) => make('a', { className: 'ocs__tabs-btn', href: `#${name}`, role: 'tab', 'aria-controls': panel.id }, title));
@@ -98,6 +107,7 @@ export async function startAdminPage({ root, flask, baseurl }) {
   );
   const openFromAddress = () => open(window.location.hash.slice(1));
   window.addEventListener('hashchange', async () => {
+    closeDialogs(); // the browser's Back button leaves a dialog open over another view
     await openFromAddress();
     // What had the focus may be gone with the last view. The keyboard goes on from the new one, not from the top.
     if (document.activeElement === document.body) panel.focus({ preventScroll: true });

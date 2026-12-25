@@ -86,6 +86,7 @@ export class PersonasTab {
 
   #add() {
     return openDialog({
+      run: this.#run,
       title: 'Add new persona',
       fields: personaFields(),
       save: (values) => this.#api.addPersona(personaFrom(values)),
@@ -95,6 +96,7 @@ export class PersonasTab {
 
   #edit(persona) {
     return openDialog({
+      run: this.#run,
       title: `Edit ${persona.alias}`,
       fields: personaFields(persona),
       save: (values) => this.#api.editPersona(persona.id, personaFrom(values)),
