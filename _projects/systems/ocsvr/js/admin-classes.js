@@ -31,25 +31,36 @@ export function finishedCount(assignmentId, rows) {
   return { finished: results.filter(isFinished).length, given: results.length };
 }
 
-/** An assignment's form as vr-backend takes it, or an Error that says what to fix. */
-export function assignmentFrom(values, { now = Date.now(), dueBefore = null } = {}) {
-  const dueAt = fromField(values.due);
-  if (dueAt && dueAt !== dueBefore && Date.parse(dueAt) <= now) throw new Error('That due date has already passed.');
-  if (values.who === 'some' && !values.learners.length) throw new Error('Choose at least one learner, or give it to the whole class.');
-  return {
-    note: values.note.trim(),
-    min_score: values.minScore === '' ? 0 : Number(values.minScore),
-    due_at: dueAt,
-    learners: values.who === 'some' ? values.learners : null,
-  };
+/** Each assignment's column title: the mission, with the due date, then a number, when the title alone isn't enough. */
+export function columnTitles(assignments) {
+  const repeats = (titles) => titles.map((title) => titles.filter((other) => other === title).length > 1);
+  const names = assignments.map(({ title }) => title);
+  const again = repeats(names);
+  const dated = names.map((name, index) => (again[index] ? `${name} (${showTime(assignments[index].due_at, 'no due date')})` : name));
+  const still = repeats(dated);
+  return dated.map((name, index) => (still[index] ? `${name}, ${dated.slice(0, index + 1).filter((other) => other === name).length}` : name));
 }
 
-/** An edited form without the learners when they are the same as before, so that only a real change is sent. */
-export function editedAssignment(assignment, form) {
-  const { learners, ...changes } = form;
-  const same = assignment.whole_class ? learners === null : learners !== null && learners.length === assignment.learners.length
-    && learners.every((uid) => assignment.learners.includes(uid));
-  return same ? changes : form;
+/**
+ * An assignment's form as vr-backend takes it, or an Error that says what to fix. For an edit, `was` is the assignment
+ * as it is now: a due date and learners that weren't changed are left out, so they stay exactly as they are.
+ */
+export function assignmentFrom(values, { now = Date.now(), was = null } = {}) {
+  const given = { note: values.note.trim(), min_score: values.minScore === '' ? 0 : Number(values.minScore) };
+  if (!was || values.due !== toField(was.due_at)) {
+    given.due_at = fromField(values.due);
+    if (given.due_at && Date.parse(given.due_at) <= now) throw new Error('That due date has already passed.');
+  }
+  const uids = values.who === 'some' ? values.learners : null;
+  if (was && sameLearners(uids, was.whole_class ? null : was.learners)) return given;
+  if (uids && !uids.length) throw new Error('Choose at least one learner, or give it to the whole class.');
+  return { ...given, learners: uids };
+}
+
+/** Whether two choices of learners are the same, in any order. null is the whole class. */
+function sameLearners(one, other) {
+  if (!one || !other) return one === other;
+  return one.length === other.length && one.every((uid) => other.includes(uid));
 }
 
 /** One sentence for what vr-backend said about the learners it was asked to add. */
@@ -74,9 +85,10 @@ export class ClassesTab {
   #shown = null;      // what the element holds now: 'list', or a class's id
   #classes;
   #class = null;      // the open class's last results
-  #table = null;      // the open class's learner table, kept while its columns stay the same
+  #assignments;       // the open class's tables, each kept for as long as it can be, with its search and order
+  #table = null;
   #tableKey = '';
-  #assignments;
+  #tablesOf = null;   // the id of the class they are for
   #fetching = false;  // while a dialog waits for what it needs first
 
   constructor({ api, run, isAdmin, baseurl }) {
@@ -93,18 +105,6 @@ export class ClassesTab {
     if (isAdmin) columns.push({ title: 'Teacher', text: (vrClass) => vrClass.owner?.name ?? 'Nobody' });
     columns.push({ title: 'Actions', show: (vrClass) => this.#classButtons(vrClass) });
     this.#classes = new AdminTable({ label: 'classes', empty: 'No class matches.', columns });
-    this.#assignments = new AdminTable({
-      label: 'assignments',
-      empty: 'No assignment matches.',
-      columns: [
-        { title: 'Mission', text: (assignment) => assignment.title, show: (assignment) => this.#mission(assignment) },
-        { title: 'For', text: (assignment) => this.#forWhom(assignment) },
-        { title: 'Score needed', text: (assignment) => assignment.min_score, show: (assignment) => String(assignment.min_score || 'Any') },
-        { title: 'Due', text: (assignment) => assignment.due_at ?? '', show: (assignment) => showTime(assignment.due_at, 'No due date') },
-        { title: 'Finished', text: (assignment) => this.#finished(assignment).finished, show: (assignment) => this.#finishedText(assignment) },
-        { title: 'Actions', show: (assignment) => this.#assignmentButtons(assignment) },
-      ],
-    });
   }
 
   /** Called with the rest of the tab's address before each load: a class's id, or nothing for the list. */
@@ -190,6 +190,7 @@ export class ClassesTab {
   #newClass() {
     let made;
     return openDialog({
+      run: this.#run,
       title: 'New class',
       fields: nameFields(),
       saveLabel: 'Make the class',
@@ -200,6 +201,7 @@ export class ClassesTab {
 
   #rename(vrClass) {
     return openDialog({
+      run: this.#run,
       title: `Rename ${vrClass.name}`,
       fields: nameFields(vrClass),
       save: (values) => this.#api.renameClass(vrClass.id, values.name),
@@ -228,6 +230,11 @@ export class ClassesTab {
       make('div', { className: 'ocs__card-header' }, make('h3', { className: 'ocs__section-title' }, title), action), ...body);
     const hint = (text) => make('p', { className: 'ocs__text' }, text);
 
+    if (this.#tablesOf !== vrClass.id) {
+      this.#tablesOf = vrClass.id;
+      this.#assignments = this.#assignmentTable();
+      this.#table = null;
+    }
     this.#assignments.show(assignments);
     this.element.replaceChildren(
       make('div', { className: 'ocs__links' },
@@ -245,18 +252,34 @@ export class ClassesTab {
     );
   }
 
+  #assignmentTable() {
+    return new AdminTable({
+      label: 'assignments',
+      empty: 'No assignment matches.',
+      columns: [
+        { title: 'Mission', text: (assignment) => assignment.title, show: (assignment) => this.#mission(assignment) },
+        { title: 'For', text: (assignment) => this.#forWhom(assignment) },
+        { title: 'Score needed', text: (assignment) => assignment.min_score, show: (assignment) => String(assignment.min_score || 'Any') },
+        { title: 'Due', text: (assignment) => assignment.due_at ?? '', show: (assignment) => showTime(assignment.due_at, 'No due date') },
+        { title: 'Finished', text: (assignment) => this.#finished(assignment).finished, show: (assignment) => this.#finishedText(assignment) },
+        { title: 'Actions', show: (assignment) => this.#assignmentButtons(assignment) },
+      ],
+    });
+  }
+
   // One column for each assignment. The table is kept while they are the same, so a refresh keeps the search and the order.
   #learnerTable(assignments, rows) {
     const key = JSON.stringify(assignments.map(({ id, title, due_at: due }) => [id, title, due]));
     if (!this.#table || key !== this.#tableKey) {
       this.#tableKey = key;
+      const titles = columnTitles(assignments);
       this.#table = new AdminTable({
         label: 'learners',
         empty: 'No learner matches.',
         columns: [
           { title: 'Learner', text: (row) => `${row.name} ${row.uid}`, show: (row) => this.#learner(row) },
-          ...assignments.map(({ id, title }) => ({
-            title, text: (row) => this.#resultText(row, id), show: (row) => this.#result(row, id),
+          ...assignments.map(({ id }, index) => ({
+            title: titles[index], text: (row) => this.#resultText(row, id), show: (row) => this.#result(row, id),
           })),
           { title: 'Actions', show: (row) => this.#learnerButtons(row) },
         ],
@@ -295,6 +318,7 @@ export class ClassesTab {
   }
 
   #learnerButtons(row) {
+    const classId = this.#class.class.id;
     return make('div', { className: 'ocs__links' },
       make('a', {
         className: 'ocs__btn small accent', 'aria-label': `Progress of ${row.name}`,
@@ -302,28 +326,34 @@ export class ClassesTab {
       }, 'Progress'),
       button('Remove', 'alert-red', () => {
         if (!window.confirm(`Take ${row.name} out of the class? Their scores stay, and adding them again brings their results back.`)) return;
-        this.#run(() => this.#api.removeLearner(this.#classId, row.uid), `${row.name} is no longer in the class.`);
+        this.#run(() => this.#api.removeLearner(classId, row.uid), `${row.name} is no longer in the class.`);
       }, row.name));
   }
 
   async #addLearners(event) {
     const answered = await this.#fetch(event, () => this.#api.accounts());
     if (!answered) return;
+    const { class: vrClass, rows } = this.#class; // the class the dialog is about, whatever is opened later
     const picker = new PeoplePicker({
       name: 'admin-learners',
-      people: canJoin(answered.accounts, this.#class.rows.map((row) => row.uid)).sort((a, b) => a.name.localeCompare(b.name)),
+      people: canJoin(answered.accounts, rows.map((row) => row.uid)).sort((a, b) => a.name.localeCompare(b.name)),
       empty: 'Every learner with an active account is already in this class.',
     });
     const answer = { added: [], already: [], refused: [] };
+    const sent = new Set(); // so that trying again after a part failed sends only the rest
     await openDialog({
-      title: `Add learners to ${this.#class.class.name}`,
+      run: this.#run,
+      title: `Add learners to ${vrClass.name}`,
       wide: true,
       fields: [{ name: 'uids', control: picker }],
       saveLabel: 'Add',
       save: async ({ uids }) => {
         if (!uids.length) throw new Error('Choose at least one learner.');
-        for (let from = 0; from < uids.length; from += UIDS_AT_ONCE) {
-          const part = await this.#api.addLearners(this.#classId, uids.slice(from, from + UIDS_AT_ONCE));
+        const left = uids.filter((uid) => !sent.has(uid));
+        while (left.length) {
+          const some = left.splice(0, UIDS_AT_ONCE);
+          const part = await this.#api.addLearners(vrClass.id, some);
+          some.forEach((uid) => sent.add(uid));
           Object.keys(answer).forEach((key) => answer[key].push(...part[key]));
         }
       },
@@ -388,26 +418,26 @@ export class ClassesTab {
     const answered = await this.#fetch(event, () => this.#api.missions());
     if (!answered) return;
     const { missions } = answered;
+    const classId = this.#class.class.id; // the class the dialog is about, whatever is opened later
     const titles = new Map(missions.map(({ id, title }) => [id, title]));
     await openDialog({
+      run: this.#run,
       title: 'Assign a mission',
       wide: true,
       fields: [{ name: 'mission', label: 'Mission', options: missionGroups(missions) }, ...this.#assignmentFields()],
       saveLabel: 'Assign',
-      save: (values) => this.#api.addAssignment(this.#classId, { mission_id: values.mission, ...assignmentFrom(values) }),
+      save: (values) => this.#api.addAssignment(classId, { mission_id: values.mission, ...assignmentFrom(values) }),
       saved: (values) => this.#run(() => {}, `${titles.get(values.mission)} is assigned.`),
     });
   }
 
   #edit(assignment) {
     return openDialog({
+      run: this.#run,
       title: `Edit ${assignment.title}`,
       wide: true,
       fields: this.#assignmentFields(assignment),
-      // The field has no seconds, so an unchanged due date is compared as the field shows it.
-      save: (values) => this.#api.editAssignment(assignment.id, editedAssignment(
-        assignment, assignmentFrom(values, { dueBefore: fromField(toField(assignment.due_at)) }),
-      )),
+      save: (values) => this.#api.editAssignment(assignment.id, assignmentFrom(values, { was: assignment })),
       saved: () => this.#run(() => {}, `${assignment.title} is saved.`),
     });
   }
