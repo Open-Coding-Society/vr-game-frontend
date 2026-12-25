@@ -387,12 +387,15 @@ export class ClassesTab {
   }
 
   #assignmentButtons(assignment) {
+    // The same mission can be assigned twice, so a button says which one, as the results' columns do.
+    const { assignments } = this.#class;
+    const title = columnTitles(assignments)[assignments.indexOf(assignment)];
     return make('div', { className: 'ocs__links' },
-      button('Edit', 'accent', () => this.#edit(assignment), assignment.title),
+      button('Edit', 'accent', () => this.#edit(assignment, title), title),
       button('Delete', 'alert-red', () => {
-        if (!window.confirm(`Delete the assignment ${assignment.title}? Learners stop seeing it. Their scores stay in their own progress.`)) return;
-        this.#run(() => this.#api.deleteAssignment(assignment.id), `${assignment.title} is no longer assigned.`);
-      }, assignment.title));
+        if (!window.confirm(`Delete the assignment ${title}? Learners stop seeing it. Their scores stay in their own progress.`)) return;
+        this.#run(() => this.#api.deleteAssignment(assignment.id), `${title} is no longer assigned.`);
+      }, title));
   }
 
   // The fields a new and an edited assignment share.
@@ -431,14 +434,14 @@ export class ClassesTab {
     });
   }
 
-  #edit(assignment) {
+  #edit(assignment, title) {
     return openDialog({
       run: this.#run,
-      title: `Edit ${assignment.title}`,
+      title: `Edit ${title}`,
       wide: true,
       fields: this.#assignmentFields(assignment),
       save: (values) => this.#api.editAssignment(assignment.id, assignmentFrom(values, { was: assignment })),
-      saved: () => this.#run(() => {}, `${assignment.title} is saved.`),
+      saved: () => this.#run(() => {}, `${title} is saved.`),
     });
   }
 }

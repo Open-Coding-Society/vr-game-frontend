@@ -194,10 +194,10 @@ export function openDialog({ title, text, fields = [], saveLabel = 'Save', save,
       submit.disabled = true;
       problem.textContent = '';
       saving = true;
-      refusal = null;
       try {
         const values = Object.fromEntries(controls.map((element, index) => [fields[index].name, element.value]));
         await save(values);
+        refusal = null; // saving loads the tab again anyway
         dialog.close();
         saved?.(values);
       } catch (error) {
