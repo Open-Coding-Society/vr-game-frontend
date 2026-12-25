@@ -16,6 +16,8 @@ export class PeoplePicker {
   #search;
   #section = null;
   #list;
+  #rows = [];
+  #more = make('p', { className: 'ocs__text', role: 'status' }); // what the list leaves out
   #count = make('p', { className: 'ocs__text', role: 'status' });
 
   /**
@@ -36,7 +38,9 @@ export class PeoplePicker {
       // Enter in a form's field sends the form, and here it is only the end of a search.
       onkeydown: (event) => { if (event.key === 'Enter') event.preventDefault(); },
     });
-    this.#list = make('div', { className: 'ocs__menu', role: 'listbox', 'aria-multiselectable': 'true', 'aria-label': 'People' });
+    this.#list = make('div', {
+      className: 'ocs__menu', role: 'listbox', 'aria-multiselectable': 'true', 'aria-label': 'People', onkeydown: (event) => this.#move(event),
+    });
     const body = make('div', { className: 'ocs__stack' });
     this.element = make('div', {}, body); // a plain box, so that hiding it works
     if (!people.length) {
@@ -52,7 +56,7 @@ export class PeoplePicker {
       fields.append(make('div', { className: 'ocs__field' },
         make('label', { className: 'ocs__label', htmlFor: this.#section.id }, 'Course section'), this.#section));
     }
-    body.append(fields, this.#list, make('div', { className: 'ocs__links' },
+    body.append(fields, make('div', {}, this.#list), this.#more, make('div', { className: 'ocs__links' },
       make('button', { type: 'button', className: 'ocs__btn small', onclick: () => this.#chooseMatches(true) }, 'Select all that match'),
       make('button', { type: 'button', className: 'ocs__btn small', onclick: () => this.#chooseMatches(false) }, 'Clear')), this.#count);
     this.#draw();
@@ -79,6 +83,8 @@ export class PeoplePicker {
       type: 'button',
       className: 'ocs__menu-item',
       role: 'option',
+      tabIndex: -1,
+      onfocus: () => this.#stopAt(row),
       onclick: () => {
         if (!this.#chosen.delete(person.uid)) this.#chosen.add(person.uid);
         show();
@@ -93,11 +99,28 @@ export class PeoplePicker {
     return row;
   }
 
+  // Tab goes to one row of the list, the last one used, and the arrow keys, Home and End to the others.
+  #stopAt(row) {
+    this.#rows.forEach((other) => { other.tabIndex = other === row ? 0 : -1; });
+  }
+
+  #move(event) {
+    const last = this.#rows.length - 1;
+    const at = this.#rows.indexOf(document.activeElement);
+    const to = { ArrowDown: Math.min(at + 1, last), ArrowUp: Math.max(at - 1, 0), Home: 0, End: last }[event.key];
+    if (to === undefined || at < 0) return;
+    event.preventDefault(); // the dialog would scroll
+    this.#rows[to].focus();
+  }
+
   #draw() {
     const found = this.#matches();
-    this.#list.replaceChildren(...found.slice(0, SHOWN).map((person) => this.#row(person)));
-    if (!found.length) this.#list.append(make('em', { className: 'ocs__menu-foot' }, 'Nobody matches.'));
-    else if (found.length > SHOWN) this.#list.append(make('em', { className: 'ocs__menu-foot' }, `${found.length - SHOWN} more. Search to narrow the list.`));
+    this.#rows = found.slice(0, SHOWN).map((person) => this.#row(person));
+    this.#stopAt(this.#rows[0]);
+    this.#list.parentElement.hidden = !found.length; // a menu sets its own display, so its plain box is hidden
+    this.#list.replaceChildren(...this.#rows);
+    if (!found.length) this.#more.textContent = 'Nobody matches.';
+    else this.#more.textContent = found.length > SHOWN ? `${found.length - SHOWN} more. Search to narrow the list.` : '';
     this.#showCount();
   }
 
