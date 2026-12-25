@@ -144,7 +144,8 @@ school_year: "2026-2027"
     fill(progress);
     const s = progress.summary || {};
     el("vp-title").textContent = label;
-    el("vp-meta").textContent = `${s.modules_completed ?? 0} missions finished, ${s.sessions_completed ?? 0} sessions completed.`;
+    const count = (number, thing) => `${number} ${thing}${number === 1 ? "" : "s"}`;
+    el("vp-meta").textContent = `${count(s.modules_completed ?? 0, "mission")} finished, ${count(s.sessions_completed ?? 0, "session")} completed.`;
   }
 
   async function myAssignments() {
