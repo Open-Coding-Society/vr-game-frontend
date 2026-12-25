@@ -33,6 +33,13 @@
     .dropdown-content:not(.hidden) {
         display: block;
     }
+
+    // A tap leaves the name "hovered", which would keep the menu open after the tap that closes it.
+    @media (hover: none) {
+        .dropdown-content.hidden {
+            display: none;
+        }
+    }
 }
 
 .site-title,
