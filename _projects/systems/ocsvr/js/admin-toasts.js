@@ -10,7 +10,7 @@ export class AdminToasts {
   #clearing;
   #onClose;
 
-  /** `onClose` runs after the close button, which had the focus, is gone. */
+  /** `onClose` runs when a message goes while its close button has the focus, which needs a new place then. */
   constructor({ onClose }) {
     this.#onClose = onClose;
     this.element = make('section', { className: 'ocs__toasts', popover: 'manual', 'aria-label': 'Notifications' }, this.#news, this.#errors);
@@ -23,7 +23,7 @@ export class AdminToasts {
     // Open first: a screen reader announces only what is added to a list that is already on the page.
     this.element.showPopover();
     this.#open = true;
-    const close = button('Close', '', () => { this.clear(); this.#onClose(); }, 'this message');
+    const close = button('Close', '', () => this.clear(), 'this message');
     close.classList.add('ocs__banner-close');
     (error ? this.#errors : this.#news).append(
       make('li', { className: 'ocs__banner ocs__banner--toast' }, make('p', { className: 'ocs__banner-text' }, text), close));
@@ -32,9 +32,11 @@ export class AdminToasts {
 
   clear() {
     clearTimeout(this.#clearing);
+    const hadFocus = this.element.contains(document.activeElement);
     this.#news.replaceChildren();
     this.#errors.replaceChildren();
     if (this.#open && this.element.isConnected) this.element.hidePopover();
     this.#open = false;
+    if (hadFocus) this.#onClose();
   }
 }

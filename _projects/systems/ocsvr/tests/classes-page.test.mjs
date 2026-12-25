@@ -187,9 +187,26 @@ test('an error stays until its close button is pressed, and the list is open bef
   await page.press('Delete Unbox the PC');
   assert.equal(openWhenAdded, true);
   assert.equal(page.alert(), 'No');
+  document.querySelector('[aria-label="Close this message"]').focus();
   await page.press('Close this message');
   assert.deepEqual([page.alert(), region.popoverOpen], ['', false]);
   assert.equal(document.activeElement.id, 'admin-panel');
+});
+
+test('news that leaves by itself gives the focus to the panel only when its close button had it', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { AdminToasts } = await import('../js/admin-toasts.js');
+  let moved = 0;
+  const toasts = new AdminToasts({ onClose: () => { moved += 1; } });
+  document.body.replaceChildren(toasts.element);
+  document.activeElement = document.body;
+  toasts.say('Saved.');
+  t.mock.timers.tick(8000);
+  assert.deepEqual([toasts.element.textContent, moved], ['', 0]);
+  toasts.say('Saved.');
+  toasts.element.querySelector('button').focus();
+  t.mock.timers.tick(8000);
+  assert.deepEqual([toasts.element.textContent, moved], ['', 1]);
 });
 
 test("a header that fails can't leave the last person's data on screen", async () => {
