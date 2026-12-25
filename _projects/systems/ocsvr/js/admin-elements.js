@@ -16,11 +16,23 @@ export function make(tag, properties = {}, ...children) {
   return element;
 }
 
+/** Text with its line breaks kept, as children for make(). */
+export function lines(text) {
+  return text.split('\n').flatMap((line, index) => (index ? [document.createElement('br'), line] : [line]));
+}
+
 /** `about` names what a repeated button acts on, for a screen reader: "Edit" is read as "Edit hop". */
 export function button(text, look, onClick, about) {
   return make('button', {
     type: 'button', className: `ocs__btn small ${look}`.trim(), onclick: onClick, 'aria-label': about ? `${text} ${about}` : null,
   }, text);
+}
+
+/** Something that couldn't be loaded, in its place on the page, with a button to try again. */
+export function problem(text, tryAgain) {
+  return make('div', { className: 'ocs__banner ocs__banner--bad', role: 'status' },
+    make('p', { className: 'ocs__banner-text' }, text),
+    make('button', { type: 'button', className: 'ocs__btn ocs__banner-action', onclick: tryAgain }, 'Try again'));
 }
 
 /** Rows whose text has every word searched for, in any column. */
@@ -33,12 +45,12 @@ export function matchingRows(rows, columns, search) {
   });
 }
 
-/** Rows in the order of one column: numbers by size, anything else by its letters. */
+/** Rows in the order of one column: numbers by size, anything else by its letters, with numbers in it by size. */
 export function sortedRows(rows, column, descending = false) {
   const order = (a, b) => {
     const [first, second] = [column.text(a), column.text(b)];
     if (typeof first === 'number' && typeof second === 'number') return first - second;
-    return String(first ?? '').localeCompare(String(second ?? ''), undefined, { sensitivity: 'base' });
+    return String(first ?? '').localeCompare(String(second ?? ''), undefined, { sensitivity: 'base', numeric: true });
   };
   return [...rows].sort((a, b) => (descending ? -order(a, b) : order(a, b)));
 }

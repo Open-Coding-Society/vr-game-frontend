@@ -4,7 +4,7 @@
 import { AccountsTab } from './admin-accounts.js';
 import { AdminApi } from './admin-api.js';
 import { ClassesTab } from './admin-classes.js';
-import { make } from './admin-elements.js';
+import { make, problem } from './admin-elements.js';
 import { PersonasTab } from './admin-personas.js';
 import { SectionsTab } from './admin-sections.js';
 
@@ -15,6 +15,8 @@ const TABS = Object.freeze([
   { name: 'sections', title: 'Sections', Tab: SectionsTab },
   { name: 'personas', title: 'Personas', Tab: PersonasTab },
 ]);
+
+const RESULT_STAYS_MS = 8000;
 
 export async function startAdminPage({ root, flask, baseurl }) {
   // Also when a sign-in ends while the panel, or one of its dialogs, is open.
@@ -29,7 +31,7 @@ export async function startAdminPage({ root, flask, baseurl }) {
   try {
     person = await api.signedInPerson();
   } catch (error) {
-    if (error.cause?.status !== 401) root.replaceChildren(make('p', { className: 'ocs__text', role: 'status' }, error.message));
+    if (error.cause?.status !== 401) root.replaceChildren(problem(error.message, () => startAdminPage({ root, flask, baseurl })));
     return;
   }
 
@@ -40,28 +42,36 @@ export async function startAdminPage({ root, flask, baseurl }) {
   const opened = {};
   let current = null;
 
-  const say = (text) => result.replaceChildren(...(text
-    ? [make('div', { className: 'ocs__banner ocs__banner--toast' }, make('p', { className: 'ocs__banner-text' }, text))]
-    : []));
+  // What went right is cleared after a while, because it lies over the page. What went wrong stays.
+  let clearing;
+  function say(text, stays = false) {
+    clearTimeout(clearing);
+    result.replaceChildren(...(text
+      ? [make('div', { className: 'ocs__banner ocs__banner--toast' }, make('p', { className: 'ocs__banner-text' }, text))]
+      : []));
+    if (text && !stays) clearing = setTimeout(() => result.replaceChildren(), RESULT_STAYS_MS);
+  }
 
   // Loading draws the buttons again, so the one that had the keyboard's focus is found by its name.
+  // False when the tab couldn't load and already says why in its own place.
   async function reload() {
     const nameOf = (element) => element.getAttribute('aria-label') ?? element.textContent;
     const focused = panel.contains(document.activeElement) ? nameOf(document.activeElement) : null;
-    await current.load();
-    if (focused === null || panel.contains(document.activeElement)) return;
-    const again = [...panel.querySelectorAll('button:enabled')].find((element) => nameOf(element) === focused);
-    (again ?? panel).focus({ preventScroll: true });
+    const loaded = await current.load();
+    if (focused !== null && !panel.contains(document.activeElement)) {
+      const again = [...panel.querySelectorAll('button:enabled')].find((element) => nameOf(element) === focused);
+      (again ?? panel).focus({ preventScroll: true });
+    }
+    return loaded !== false;
   }
 
   // One change to the data, then the open tab again with what is saved now.
   async function run(work, done) {
     try {
       await work();
-      await reload();
-      say(done);
+      say(await reload() ? done : '');
     } catch (error) {
-      say(error.message);
+      say(error.message, true);
     }
   }
 
@@ -76,7 +86,8 @@ export async function startAdminPage({ root, flask, baseurl }) {
     current.open?.(rest);
     panel.replaceChildren(current.element);
     const refused = TABS.find((tab) => tab.name === name && !tabs.includes(tab));
-    await run(() => {}, refused ? `Only teachers and admins can open ${refused.title}.` : '');
+    await run(() => {});
+    if (refused) say(`Only teachers and admins can open ${refused.title}.`, true);
   }
 
   root.replaceChildren(
@@ -85,6 +96,10 @@ export async function startAdminPage({ root, flask, baseurl }) {
     panel, result,
   );
   const openFromAddress = () => open(window.location.hash.slice(1));
-  window.addEventListener('hashchange', openFromAddress);
+  window.addEventListener('hashchange', async () => {
+    await openFromAddress();
+    // What had the focus may be gone with the last view. The keyboard goes on from the new one, not from the top.
+    if (document.activeElement === document.body) panel.focus({ preventScroll: true });
+  });
   await openFromAddress();
 }

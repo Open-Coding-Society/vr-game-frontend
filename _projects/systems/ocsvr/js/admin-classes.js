@@ -1,7 +1,7 @@
 // The admin panel's Classes tab, for Teachers and Admins: the caller's classes, and one class with its assignments
 // and what each learner has done. vr-backend works out every status (api/vr_class_api.py) and checks who is asking
 // on every request. A class has its own address, #classes/3.
-import { AdminTable, button, make, openDialog } from './admin-elements.js';
+import { AdminTable, button, lines, make, openDialog, problem } from './admin-elements.js';
 import { PeoplePicker } from './admin-people.js';
 import { fromField, isFinished, scoreText, showTime, statusOf, toField } from './assignment-words.js';
 
@@ -111,17 +111,20 @@ export class ClassesTab {
     this.#classId = /^\d+$/.test(rest ?? '') ? Number(rest) : null;
   }
 
+  /** False when it couldn't be loaded, which the tab then says itself. */
   async load() {
     const wanted = this.#classId ?? 'list';
     if (this.#shown !== wanted) this.#showLoading();
     try {
       const answer = this.#classId === null ? await this.#api.classes() : await this.#api.classResults(this.#classId);
-      if ((this.#classId ?? 'list') !== wanted) return; // another class was opened meanwhile
+      if ((this.#classId ?? 'list') !== wanted) return true; // another class was opened meanwhile
       if (this.#classId === null) this.#showList(answer.classes);
       else this.#showClass(answer);
       this.#shown = wanted;
+      return true;
     } catch (error) {
       if ((this.#classId ?? 'list') === wanted) this.#showProblem(error);
+      return false;
     }
   }
 
@@ -133,11 +136,26 @@ export class ClassesTab {
   #showProblem(error) {
     this.#shown = null;
     const gone = this.#classId !== null && error.cause?.status === 404;
-    this.element.replaceChildren(make('div', { className: 'ocs__banner ocs__banner--bad', role: 'status' },
-      make('p', { className: 'ocs__banner-text' }, gone ? "This class doesn't exist, or it isn't one of yours." : error.message),
-      gone
-        ? make('a', { className: 'ocs__btn ocs__banner-action', href: '#classes' }, 'All classes')
-        : make('button', { type: 'button', className: 'ocs__btn ocs__banner-action', onclick: () => { this.#showLoading(); this.load(); } }, 'Try again')));
+    this.element.replaceChildren(gone
+      ? make('div', { className: 'ocs__banner ocs__banner--bad', role: 'status' },
+        make('p', { className: 'ocs__banner-text' }, "This class doesn't exist, or it isn't one of yours."),
+        make('a', { className: 'ocs__btn ocs__banner-action', href: '#classes' }, 'All classes'))
+      : problem(error.message, () => { this.#showLoading(); this.#run(() => {}); }));
+  }
+
+  // Something a dialog needs first. The button that asked is off meanwhile, so a second click can't open it twice.
+  async #fetch(event, get) {
+    const asked = event.currentTarget;
+    asked.disabled = true;
+    try {
+      return await get();
+    } catch (error) {
+      this.#run(() => { throw error; });
+      return null;
+    } finally {
+      asked.disabled = false;
+      asked.focus();
+    }
   }
 
   // ── The list of classes ─────────────────────────────────────────────────────────────────
@@ -185,7 +203,9 @@ export class ClassesTab {
     if (!window.confirm(`Delete ${vrClass.name} and its assignments? Learners stop seeing them. Their scores stay in their own progress, but you can't bring the class back.`)) return;
     this.#run(async () => {
       await this.#api.deleteClass(vrClass.id);
-      if (this.#classId === vrClass.id) window.location.hash = 'classes';
+      if (this.#classId !== vrClass.id) return;
+      this.#classId = null;
+      window.history.replaceState(null, '', '#classes'); // Back doesn't lead to a class that is gone
     }, `${vrClass.name} is deleted.`);
   }
 
@@ -194,8 +214,8 @@ export class ClassesTab {
   #showClass(answer) {
     this.#class = answer;
     const { class: vrClass, assignments, rows } = answer;
-    const add = (look) => button('Add learners', look, () => this.#addLearners());
-    const assign = (look) => button('Assign a mission', look, () => this.#assign());
+    const add = (look) => button('Add learners', look, (event) => this.#addLearners(event));
+    const assign = (look) => button('Assign a mission', look, (event) => this.#assign(event));
     const card = (title, action, ...body) => make('section', { className: 'ocs__card ocs__stack' },
       make('div', { className: 'ocs__card-header' }, make('h3', { className: 'ocs__section-title' }, title), action), ...body);
     const hint = (text) => make('p', { className: 'ocs__text' }, text);
@@ -278,17 +298,12 @@ export class ClassesTab {
       }, row.name));
   }
 
-  async #addLearners() {
-    let accounts;
-    try {
-      accounts = (await this.#api.accounts()).accounts;
-    } catch (error) {
-      this.#run(() => { throw error; });
-      return;
-    }
+  async #addLearners(event) {
+    const answered = await this.#fetch(event, () => this.#api.accounts());
+    if (!answered) return;
     const picker = new PeoplePicker({
       name: 'admin-learners',
-      people: canJoin(accounts, this.#class.rows.map((row) => row.uid)).sort((a, b) => a.name.localeCompare(b.name)),
+      people: canJoin(answered.accounts, this.#class.rows.map((row) => row.uid)).sort((a, b) => a.name.localeCompare(b.name)),
       empty: 'Every learner with an active account is already in this class.',
     });
     const answer = { added: [], already: [], refused: [] };
@@ -312,7 +327,7 @@ export class ClassesTab {
 
   #mission(assignment) {
     const cell = make('div', {}, make('strong', {}, assignment.title));
-    if (assignment.note) cell.append(make('br'), make('small', {}, assignment.note));
+    if (assignment.note) cell.append(make('br'), make('small', {}, ...lines(assignment.note)));
     return cell;
   }
 
@@ -360,14 +375,10 @@ export class ClassesTab {
     ];
   }
 
-  async #assign() {
-    let missions;
-    try {
-      missions = (await this.#api.missions()).missions;
-    } catch (error) {
-      this.#run(() => { throw error; });
-      return;
-    }
+  async #assign(event) {
+    const answered = await this.#fetch(event, () => this.#api.missions());
+    if (!answered) return;
+    const { missions } = answered;
     const titles = new Map(missions.map(({ id, title }) => [id, title]));
     await openDialog({
       title: 'Assign a mission',
