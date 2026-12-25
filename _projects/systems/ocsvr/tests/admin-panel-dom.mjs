@@ -6,7 +6,7 @@ import { fakeEvent, installFakeDom, settle } from '../../messages/tests/fake-dom
 const { document, window } = installFakeDom();
 const Element = Object.getPrototypeOf(document.createElement('div'));
 const plain = { type: '', name: '', href: '', htmlFor: '', required: false, checked: false, colSpan: 1, rows: 2, min: '', max: '', maxLength: -1, tabIndex: 0, label: '' };
-for (const [name, value] of Object.entries({ ...plain, onclick: null, oninput: null, onchange: null, onkeydown: null })) {
+for (const [name, value] of Object.entries({ ...plain, onclick: null, oninput: null, onchange: null, onkeydown: null, onfocus: null })) {
   Object.defineProperty(Element, name, { value, writable: true, configurable: true });
 }
 Object.defineProperty(Element, 'isConnected', { get() { return document.contains(this); } });
@@ -15,6 +15,10 @@ Element.dispatchEvent = function dispatchEvent(event) {
   event.currentTarget = this;
   this[`on${event.type}`]?.(event);
   return dispatch.call(this, event);
+};
+Element.focus = function focus() {
+  document.activeElement = this;
+  this.onfocus?.(fakeEvent('focus'));
 };
 Element.showModal = function showModal() { this.open = true; };
 Element.close = function close() {

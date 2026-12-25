@@ -36,7 +36,7 @@ test('Back closes an open dialog, so it can never save to another class', async 
   await openAssign(page);
   assert.ok(page.dialog());
   await page.go('classes/2');
-  assert.equal(page.dialog(), null);
+  assert.ok(page.dialog() === null, 'the dialog is still open');
   assert.match(page.text(), /Class 2/);
   assert.deepEqual(changes(page), []);
 });
@@ -63,7 +63,7 @@ test('learners are added to the class the dialog was opened in, and never to no 
   await page.press('Add learners');
   await page.choose('ada');
   await page.go('classes');
-  assert.equal(page.dialog(), null);
+  assert.ok(page.dialog() === null, 'the dialog is still open');
   assert.deepEqual(changes(page), []);
   await page.go('classes/3');
   await page.press('Add learners');
@@ -105,6 +105,55 @@ test('a refused save says why in the dialog, and leaving the dialog loads the cl
   assert.match(page.text(), /Nothing is assigned yet/);
 });
 
+test('a refusal is still acted on when the next try is stopped by the form itself', async () => {
+  const accounts = { accounts: [{ uid: 'ada', name: 'Ada', role: 'User', active: true, sections: [] }] };
+  const page = await openPanel({
+    hash: '#classes/3',
+    answer: backend((method, path) => (path === '/api/admin/accounts' ? accounts : method === 'POST' ? refusal(500, 'The backend answered 500.') : undefined)),
+  });
+  await page.press('Add learners');
+  await page.choose('ada');
+  await page.submit();
+  await page.press('Clear', { within: page.dialog() });
+  await page.submit();
+  assert.match(page.dialog().textContent, /Choose at least one learner/);
+  const loads = () => page.calls.filter((call) => call.endsWith('/results')).length;
+  const before = loads();
+  await page.press('Cancel', { within: page.dialog() });
+  assert.equal(loads(), before + 1);
+});
+
+test('two assignments of one mission have buttons that say which is which', async () => {
+  const twice = [assignment(8), assignment(9, { due_at: '2027-01-15T12:00:00Z' })];
+  const asked = [];
+  const page = await openPanel({ hash: '#classes/3', answer: backend(undefined, { 3: results(3, { assignments: twice }) }) });
+  window.confirm = (text) => { asked.push(text); return true; };
+  await page.press('Delete Unbox the PC (no due date)');
+  assert.match(asked[0], /^Delete the assignment Unbox the PC \(no due date\)\?/);
+  assert.deepEqual(changes(page), ['DELETE /api/vr/assignments/8']);
+  window.confirm = () => true;
+});
+
+test('the learner list is one Tab stop, and the arrow keys, Home and End move in it', async () => {
+  const accounts = { accounts: ['ada', 'gm', 'hop2'].map((uid) => ({ uid, name: uid, role: 'User', active: true, sections: [] })) };
+  const page = await openPanel({ hash: '#classes/3', answer: backend((method, path) => (path === '/api/admin/accounts' ? accounts : undefined)) });
+  await page.press('Add learners');
+  const list = page.dialog().querySelector('.ocs__menu');
+  const rows = () => list.querySelectorAll('.ocs__menu-item');
+  const stops = () => rows().map((row) => row.tabIndex);
+  const key = (name) => {
+    const event = { type: 'keydown', key: name, preventDefault() { this.defaultPrevented = true; } };
+    list.dispatchEvent(event);
+    return [rows().indexOf(document.activeElement), Boolean(event.defaultPrevented)];
+  };
+  assert.deepEqual(stops(), [0, -1, -1]);
+  rows()[0].focus();
+  assert.deepEqual(['ArrowDown', 'End', 'ArrowDown', 'ArrowUp', 'Home', 'ArrowUp'].map((name) => key(name)[0]), [1, 2, 2, 1, 0, 0]);
+  assert.deepEqual(key('ArrowDown'), [1, true]);
+  assert.deepEqual(stops(), [-1, 0, -1]);
+  assert.deepEqual(key('a'), [1, false]);
+});
+
 test('leaving a dialog that nothing was refused in asks the backend nothing', async () => {
   const page = await openPanel({ hash: '#classes/3', answer: backend() });
   await openAssign(page);
@@ -144,7 +193,7 @@ test('an assignment nobody has any more can still have its note edited', async (
   await page.press('Edit Unbox the PC');
   page.field('note').value = 'New note';
   await page.submit();
-  assert.equal(page.dialog(), null);
+  assert.ok(page.dialog() === null, 'the dialog is still open');
   assert.deepEqual(changes(page), ['PUT /api/vr/assignments/8']);
   assert.equal(page.toast(), 'Unbox the PC is saved.');
 });
