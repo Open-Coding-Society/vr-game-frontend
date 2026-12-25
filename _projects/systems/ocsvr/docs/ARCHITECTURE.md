@@ -43,9 +43,9 @@ set of mission ids, and vr-backend is where they meet:
 Mission ids come from the game's `data/modules.json`. The site's copy is
 `_projects/systems/capstone/data/ocsvr_infograph.yml`. An id has to be the
 same in both, or a finished mission shows as not done. That copy has the 12
-missions of the first two modules, for the capstone page and for a visitor who
-isn't signed in. The game has 30. The admin panel and My Progress ask vr-backend
-for all of them, with `GET /api/vr/missions`.
+missions of the first two modules, for the capstone page. The game has 30. The
+admin panel and My Progress ask vr-backend for all of them, with
+`GET /api/vr/missions`. My Progress lists them only for someone who is signed in.
 
 ### Addresses
 
