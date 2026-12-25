@@ -51,7 +51,7 @@ export async function startAdminPage({ root, flask, baseurl, onSignedOut = () =>
   const isStaff = Boolean(person.is_admin || person.is_teacher);
   const tabs = TABS.filter((tab) => isStaff || !tab.staffOnly);
   const panel = make('div', { id: 'admin-panel', role: 'tabpanel', tabIndex: -1 });
-  const toasts = new AdminToasts();
+  const toasts = new AdminToasts({ onClose: () => panel.focus({ preventScroll: true }) });
   const opened = {};
   let current = null;
 

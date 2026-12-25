@@ -189,6 +189,7 @@ test('an error stays until its close button is pressed, and the list is open bef
   assert.equal(page.alert(), 'No');
   await page.press('Close this message');
   assert.deepEqual([page.alert(), region.popoverOpen], ['', false]);
+  assert.equal(document.activeElement.id, 'admin-panel');
 });
 
 test("a header that fails can't leave the last person's data on screen", async () => {
