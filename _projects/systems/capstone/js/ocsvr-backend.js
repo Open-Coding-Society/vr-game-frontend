@@ -35,7 +35,7 @@ export function mountVrSignIn(container, onSignedIn, lead = 'Sign in with your O
   form.className = 'ocs__stack';
 
   const intro = document.createElement('p');
-  intro.className = 'ocs__description';
+  intro.className = 'ocs__text';
   intro.textContent = lead;
 
   const field = (id, label, type, autocomplete) => {
@@ -63,7 +63,7 @@ export function mountVrSignIn(container, onSignedIn, lead = 'Sign in with your O
   button.textContent = 'Sign in';
 
   const status = document.createElement('p');
-  status.className = 'ocs__description';
+  status.className = 'ocs__text';
   status.setAttribute('role', 'status');
 
   form.append(intro, uid.wrap, password.wrap, button, status);

@@ -66,6 +66,12 @@ class OcsVrHomeTest < Minitest::Test
     end
   end
 
+  def test_only_the_first_picture_loads_straight_away
+    first, *rest = @page.css("picture img")
+    assert_nil first["loading"]
+    assert_equal ["lazy"], rest.map { |img| img["loading"] }.uniq
+  end
+
   def test_links_keep_the_base_address_and_lead_to_pages_that_exist
     permalinks = Dir[File.join(ROOT, "_projects/systems/{capstone/posts/**,login/pages}/*.md")].filter_map do |path|
       File.read(path)[/^permalink: *(\S+)/, 1]

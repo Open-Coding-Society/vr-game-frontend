@@ -1,59 +1,34 @@
 ---
 toc: false
-layout: post
+layout: opencs
+full_width: true
 title: OCS VR, My Progress
-description: Each OCS VR mission you finish in the headset or on the laptop, with your best score, read from the team's Flask training API.
+description: Each OCS VR mission you finish in the headset or on the laptop, with your best score.
 permalink: /capstone/ocsvr/progress/
 school_year: "2026-2027"
 ---
 
-{% assign data = site.data.projects.capstone.ocsvr_infograph %}
 <!-- markdownlint-disable MD033 -->
-<div class="ocs__stack">
-  <div class="ocs__card">
-    <div class="ocs__badge">OCS VR</div>
-    <h2 class="ocs__section-title" id="vp-title">My progress</h2>
-    <p class="ocs__description" id="vp-meta">Sign in with the same OCS account you use in the game. Every mission you finish is ticked here with your best score.</p>
-  </div>
+<div class="ocs__container ocs__container--fill ocs__stack">
+  <h2 class="ocs__section-title ocs__section-title--page" id="vp-title" aria-level="1">My progress</h2>
+  <p class="ocs__text" id="vp-meta">Sign in with the same OCS account you use in the game. Every mission you finish is ticked here with your best score.</p>
 
   <div class="ocs__card" id="vp-message" hidden></div>
   <div class="ocs__card" id="vp-signin" hidden></div>
   <div class="ocs__card" id="vp-assigned" hidden></div>
 
-  <div class="ocs__stack" id="vp-modules">
-  {% for module in data.Modules %}
-  <div class="ocs__card">
-    <h3 class="ocs__section-title">{{ module.title }}</h3>
-    <div class="ocs__table-wrap">
-      <table class="ocs__table">
-        <thead>
-          <tr><th>Mission</th><th>Status</th><th>Best score</th><th>Best time</th><th>Attempts</th></tr>
-        </thead>
-        <tbody>
-          {% for mission in module.missions %}
-          <tr data-mission="{{ mission.id }}">
-            <td><strong>{{ mission.name }}</strong><br>{{ mission.goal }}</td>
-            <td><span class="ocs__status-pill ocs__status-pill--neutral" data-field="status">Not yet</span></td>
-            <td data-field="best_score">—</td>
-            <td data-field="best_duration_s">—</td>
-            <td data-field="attempts">—</td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
-  </div>
-  {% endfor %}
-  </div>
+  <div class="ocs__stack" id="vp-modules"></div>
 
+  <div id="vp-staff" hidden>
   <form class="ocs__card ocs__stack" id="vp-lookup">
-    <h3 class="ocs__section-title">Look up a student (teachers)</h3>
+    <h3 class="ocs__section-title">Look up a student</h3>
     <div class="ocs__field">
       <label class="ocs__label" for="vp-uid">Student uid</label>
       <input class="ocs__input" id="vp-uid" maxlength="120" autocomplete="off" required>
     </div>
     <button type="submit" class="ocs__btn pill accent fill">Show progress</button>
   </form>
+  </div>
 </div>
 
 <script type="module">
@@ -110,7 +85,8 @@ school_year: "2026-2027"
 
   // Also when a sign-in ends while the page is open: nobody else sees the last person's scores.
   function showVrSignIn() {
-    resetRows();
+    el("vp-modules").replaceChildren();
+    el("vp-staff").hidden = true;
     el("vp-title").textContent = "My progress";
     el("vp-meta").textContent = intro;
     el("vp-assigned").hidden = true;
@@ -155,11 +131,11 @@ school_year: "2026-2027"
     return res.json();
   }
 
-  // The page is built with the first two modules. Signed in, it lists every mission the game has. An answer without
-  // them, as from an older backend, leaves the page as it was built.
+  // Every mission the game has, as rows for fill(). Only for someone signed in: without results, a list of
+  // missions that all say "Not yet" would look like somebody's.
   async function listMissions() {
-    const res = await fetch(`${vrURI}/api/vr/missions`, fetchOptions).catch(() => null);
-    if (res?.ok) el("vp-modules").replaceChildren(...missionCards((await res.json()).missions));
+    const res = await fetch(`${vrURI}/api/vr/missions`, fetchOptions);
+    if (res.ok) el("vp-modules").replaceChildren(...missionCards((await res.json()).missions));
   }
 
   // The admin panel's Classes tab links here with ?learner=<uid>, to open that learner's progress. For anyone
@@ -174,8 +150,10 @@ school_year: "2026-2027"
         return;
       }
       me = await idRes.json();
+      const isStaff = Boolean(me.is_admin || me.is_teacher);
+      el("vp-staff").hidden = !isStaff;
       await listMissions();
-      if (linkedLearner && linkedLearner !== me.uid && (me.is_admin || me.is_teacher)) {
+      if (linkedLearner && linkedLearner !== me.uid && isStaff) {
         el("vp-uid").value = linkedLearner;
         await load(linkedLearner, `Progress for ${linkedLearner}`);
         return;
