@@ -57,7 +57,7 @@ export const refusal = (status, message) => Object.assign(new Error(message), { 
  * Opens the panel at `hash` for a teacher. `answer(method, path, body)` is what the backend says: a value, or an
  * Error to refuse with. Returns ways to use the page, and `calls`, every request as "METHOD /path".
  */
-export async function openPanel({ hash, answer, person = { uid: 'niko', is_teacher: true } }) {
+export async function openPanel({ hash, answer, person = { uid: 'niko', is_teacher: true }, onSignedOut = () => {} }) {
   window.listeners = [];
   address = hash;
   const calls = [];
@@ -75,15 +75,15 @@ export async function openPanel({ hash, answer, person = { uid: 'niko', is_teach
     },
   };
   const page = { signedOut: 0 };
-  await startAdminPage({ root, flask, baseurl: '', onSignedOut: () => { page.signedOut += 1; } });
+  await startAdminPage({ root, flask, baseurl: '', onSignedOut: () => { page.signedOut += 1; onSignedOut(); } });
   await rest();
 
   const all = (tag, within = document.body) => within.querySelectorAll(tag);
   Object.assign(page, {
     calls,
     text: () => document.body.textContent,
-    toast: () => root.querySelector('.ocs__toasts')?.textContent ?? '',
-    alert: () => root.querySelector('[role="alert"]')?.textContent ?? '',
+    toast: () => root.querySelector('.ocs__toasts')?.querySelector('.ocs__banner-text')?.textContent ?? '',
+    alert: () => root.querySelector('[role="alert"]')?.querySelector('.ocs__banner-text')?.textContent ?? '',
     dialog: () => all('dialog')[0] ?? null,
     field: (name) => page.dialog().querySelector(`[id="admin-field-${name}"]`),
     headings: () => all('th').map((heading) => heading.textContent),
