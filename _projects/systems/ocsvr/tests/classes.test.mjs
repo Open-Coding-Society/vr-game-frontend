@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { AdminApi } from '../js/admin-api.js';
 import { addedText, assignmentFrom, canJoin, editedAssignment, finishedCount, missionGroups } from '../js/admin-classes.js';
+import { sortedRows } from '../js/admin-elements.js';
 import { matchingPeople } from '../js/admin-people.js';
 import { fromField, scoreText, showTime, statusOf, toField } from '../js/assignment-words.js';
 
@@ -90,6 +91,11 @@ test('a result says its status and score in words', () => {
   assert.equal(scoreText({ score: 70, best_score: 100 }), '70 (best 100)');
   assert.equal(scoreText({ score: 0, best_score: 0 }), '0');
   assert.equal(scoreText({ score: null, best_score: null }), '');
+});
+
+test('results in a column sort with the scores in them by size', () => {
+  const column = { text: (row) => row };
+  assert.deepEqual(sortedRows(['Done 100', 'Done 90', 'Done 9'], column), ['Done 9', 'Done 90', 'Done 100']);
 });
 
 test('finished counts done and late work of the learners who have it', () => {

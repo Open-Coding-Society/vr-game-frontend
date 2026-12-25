@@ -42,11 +42,10 @@ set of mission ids, and vr-backend is where they meet:
 
 Mission ids come from the game's `data/modules.json`. The site's copy is
 `_projects/systems/capstone/data/ocsvr_infograph.yml`. An id has to be the
-same in both, or a finished mission shows as not done. The site lists the 12
-missions of the first two modules. The game has 30, and the other 18 (such as
-`setup_pc`, `build_challenges` and the cloud modules) are saved but not listed.
-The admin panel doesn't use that copy: it asks vr-backend for all 30 with
-`GET /api/vr/missions`.
+same in both, or a finished mission shows as not done. That copy has the 12
+missions of the first two modules, for the capstone page and for a visitor who
+isn't signed in. The game has 30. The admin panel and My Progress ask vr-backend
+for all of them, with `GET /api/vr/missions`.
 
 ### Addresses
 
@@ -78,7 +77,7 @@ and admin panel they rely on.
 | Page | Address | Needs from vr-backend |
 |---|---|---|
 | Capstone page | `/capstone/ocsvr/` | Nothing |
-| My Progress | `/capstone/ocsvr/progress/` | `/api/id`, `/api/learners/<uid>/progress`, `/api/vr/assignments` |
+| My Progress | `/capstone/ocsvr/progress/` | `/api/id`, `/api/learners/<uid>/progress`, `/api/vr/missions`, `/api/vr/assignments` |
 | PC Build Checker | `/capstone/ocsvr/pc-builder/` | `/api/pcbuild` |
 | Route Finder | `/capstone/ocsvr/route-finder/` | `/api/route` |
 | Personal Best | `/capstone/ocsvr/personal-best/` | `/api/personalbest` |
@@ -120,7 +119,7 @@ Admin sees only their own row, as on Flask's page.
 | `js/admin-people.js` | Choosing learners in a dialog |
 | `js/admin-classes.js`, `js/admin-accounts.js`, `js/admin-sections.js`, `js/admin-personas.js` | One tab each |
 | `js/assignment-words.js` | An assignment's status, times and score in words |
-| `js/assigned.js` | "Assigned to you" on My Progress |
+| `js/assigned.js`, `js/mission-cards.js` | "Assigned to you" and the list of missions on My Progress |
 
 ## Home page
 
