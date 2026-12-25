@@ -141,6 +141,7 @@ export class AccountsTab {
 
   #changeRole({ uid, role }) {
     return openDialog({
+      run: this.#run,
       title: `Change ${uid}'s role`,
       fields: [{ name: 'role', label: 'New role', value: role, options: this.#data.role_options }],
       save: (values) => this.#api.changeRole(uid, values.role),
@@ -152,6 +153,7 @@ export class AccountsTab {
     const done = `${uid} is verified.`;
     if (!actions.verify_prompt_days) return this.#run(() => this.#api.verify(uid), done);
     return openDialog({
+      run: this.#run,
       title: `Verify ${uid}`,
       fields: [{ name: 'days', label: 'Days until they must be verified again', type: 'number', min: 1, value: actions.verify_prompt_days, required: true }],
       saveLabel: 'Verify',
