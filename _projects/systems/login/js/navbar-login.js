@@ -44,15 +44,19 @@ export function startNavbarLogin({ session, spring, baseurl, pythonURI, fetchOpt
                         const dropdownContent = loginArea.querySelector('.dropdown-content');
 
                         if (dropdownButton && dropdownContent) {
-                            dropdownButton.addEventListener('click', (event) => {
-                                event.preventDefault(); // Prevent redirection
+                            // The area is the link to /login around the name. Signed in, a click anywhere on it
+                            // opens the menu, also just beside the letters.
+                            loginArea.removeAttribute('href');
+                            loginArea.addEventListener('click', (event) => {
+                                if (!loginArea.contains(dropdownContent) || dropdownContent.contains(event.target)) return;
+                                event.preventDefault();
                                 dropdownContent.classList.toggle('hidden');
                             });
 
                             // Prevent multiple listeners by using a flag
                             if (!window._loginDropdownListener) {
                                 document.addEventListener('click', (event) => {
-                                    if (!dropdownButton.contains(event.target) && !dropdownContent.contains(event.target)) {
+                                    if (!loginArea.contains(event.target)) {
                                         dropdownContent.classList.add('hidden'); // Hide dropdown
                                     }
                                 });
