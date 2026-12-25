@@ -106,10 +106,20 @@ school_year: "2026-2027"
     });
   }
 
+  const intro = el("vp-meta").textContent;
+
+  // Also when a sign-in ends while the page is open: nobody else sees the last person's scores.
   function showVrSignIn() {
+    resetRows();
+    el("vp-title").textContent = "My progress";
+    el("vp-meta").textContent = intro;
+    el("vp-assigned").hidden = true;
+    el("vp-assigned").replaceChildren();
     el("vp-message").hidden = true;
     mountVrSignIn(el("vp-signin"), start, "Sign in with your OCS VR account, the same one you use in the game, to see your progress.");
   }
+
+  let me = null; // the signed-in account
 
   async function load(uid, label) {
     el("vp-message").hidden = true;
@@ -119,7 +129,9 @@ school_year: "2026-2027"
       return;
     }
     if (res.status === 403) {
-      showMessage("Only teachers and admins can look up another student's progress.");
+      showMessage(uid === me?.uid
+        ? "Guest accounts have no saved progress. Sign up for an account to keep your scores."
+        : "Only teachers and admins can look up another student's progress.");
       return;
     }
     if (!res.ok) {
@@ -135,7 +147,7 @@ school_year: "2026-2027"
 
   async function myAssignments() {
     const res = await fetch(`${vrURI}/api/vr/assignments`, fetchOptions);
-    if (!res.ok) throw new Error(`vr-backend answered ${res.status}`);
+    if (!res.ok) throw Object.assign(new Error(`vr-backend answered ${res.status}`), { status: res.status });
     return res.json();
   }
 
@@ -146,7 +158,8 @@ school_year: "2026-2027"
     if (res?.ok) el("vp-modules").replaceChildren(...missionCards((await res.json()).missions));
   }
 
-  // The admin panel's Classes tab links here with ?learner=<uid>, to open that learner's progress.
+  // The admin panel's Classes tab links here with ?learner=<uid>, to open that learner's progress. For anyone
+  // but a teacher or an admin the page stays their own.
   const linkedLearner = new URLSearchParams(window.location.search).get("learner");
 
   async function start() {
@@ -156,9 +169,9 @@ school_year: "2026-2027"
         showVrSignIn();
         return;
       }
-      const me = await idRes.json();
+      me = await idRes.json();
       await listMissions();
-      if (linkedLearner && linkedLearner !== me.uid) {
+      if (linkedLearner && linkedLearner !== me.uid && (me.is_admin || me.is_teacher)) {
         el("vp-uid").value = linkedLearner;
         await load(linkedLearner, `Progress for ${linkedLearner}`);
         return;

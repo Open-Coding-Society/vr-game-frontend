@@ -17,9 +17,10 @@ const line = (assignment) => {
 };
 
 /**
- * Fills the card and shows it. Someone with nothing assigned is told so.
+ * Fills the card and shows it. Someone with nothing assigned is told so. An account that can't be assigned
+ * anything (a guest), or a sign-in that has ended, gets no card.
  * @param {HTMLElement} card an empty ocs__card
- * @param {Function} request resolves with the answer of GET /api/vr/assignments
+ * @param {Function} request resolves with the answer of GET /api/vr/assignments, or rejects with an Error with its status
  */
 export async function showAssigned(card, request) {
   const body = make('div', { className: 'ocs__loading', role: 'status', 'aria-label': 'Loading' }, make('div', { className: 'ocs__spinner' }));
@@ -32,7 +33,11 @@ export async function showAssigned(card, request) {
         make('thead', {}, make('tr', {}, ...['Mission', 'Class', 'Due', 'Score needed', 'Status', 'Score'].map((title) => make('th', { scope: 'col' }, title)))),
         make('tbody', {}, ...assignments.map(line))))
       : make('p', { className: 'ocs__text' }, 'Nothing is assigned to you right now. When a teacher assigns a mission, it shows up here and in the game.'));
-  } catch {
+  } catch (error) {
+    if (error.status === 401 || error.status === 403) {
+      card.hidden = true;
+      return;
+    }
     body.replaceWith(make('p', { className: 'ocs__text', role: 'status' }, "Can't load your assignments right now. Reload the page to try again."));
   }
 }
