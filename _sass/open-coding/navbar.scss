@@ -28,6 +28,11 @@
 
 #loginArea {
     margin-left: 20px;
+
+    // Hovering opens the account menu (elements/dropdown). A click, a tap or Enter opens it by taking `hidden` off.
+    .dropdown-content:not(.hidden) {
+        display: block;
+    }
 }
 
 .site-title,

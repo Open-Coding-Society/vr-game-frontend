@@ -21,11 +21,19 @@ const ada = { uid: 'adalovelace', name: 'Ada Lovelace', roles: [{ name: 'Student
 // the name, as the browser would parse it), the .trigger nav and its course link.
 function fakePage() {
   const listeners = {};
-  const button = { textContent: '', title: '', addEventListener() {}, contains: () => false };
-  const menu = { added: [], prepend(link) { this.added.push(link); }, classList: { toggle() {}, add() {} }, contains: () => false };
+  const button = { textContent: '', title: '' };
+  const menu = {
+    added: [], open: false, link: {},
+    prepend(link) { this.added.push(link); },
+    classList: { toggle() { menu.open = !menu.open; }, add() { menu.open = false; } },
+    contains: (target) => target === menu.link,
+  };
   let html = '';
   const loginArea = {
-    style: {},
+    style: {}, href: '/preview/login', clicked: [],
+    removeAttribute(name) { delete this[name]; },
+    addEventListener(type, listener) { this.clicked.push(listener); },
+    contains: (target) => target === loginArea || target === button || (html.includes('dropdown') && (target === menu || target === menu.link)),
     get innerHTML() { return html; },
     set innerHTML(value) {
       html = value;
@@ -99,6 +107,35 @@ test('a Flask-only navbar shows the account menu and never asks Spring', async (
   assert.deepEqual(menu.added, []);
   assert.deepEqual(flask.calls, ['GET /api/id']);
   assert.deepEqual(fetched.map(({ url }) => url), ['http://flask.test/api/user/class']);
+});
+
+// The name is inside the link to /login, and is smaller than it.
+test('signed in, a click on the name or just beside it opens the menu and never the login page', async () => {
+  const { document, listeners, loginArea, button, menu } = await startNavbar({ session: new FlaskSession({ flask: fakeBackend({ 'GET /api/id': ada }) }) });
+  const click = (target) => {
+    const event = { target: Object.assign(target, { closest: () => null }), prevented: false, preventDefault() { this.prevented = true; } };
+    if (loginArea.contains(target)) loginArea.clicked.forEach((listener) => listener(event));
+    listeners.click.forEach((listener) => listener(event));
+    return event.prevented;
+  };
+  assert.equal('href' in loginArea, false);
+  for (const target of [button, loginArea]) {
+    assert.equal(click(target), true);
+    assert.equal(menu.open, true);
+    assert.equal(click(target), true);
+    assert.equal(menu.open, false);
+  }
+  click(button);
+  assert.equal(click(menu.link), false, 'a link in the menu still works');
+  assert.equal(menu.open, true);
+  click(document);
+  assert.equal(menu.open, false);
+});
+
+test('signed out, the area stays a link to the login page', async () => {
+  const { loginArea } = await startNavbar({ session: new FlaskSession({ flask: fakeBackend({ 'GET /api/id': refuse(401) }) }) });
+  assert.equal(loginArea.href, '/preview/login');
+  assert.deepEqual(loginArea.clicked, []);
 });
 
 test('only a Teacher or Admin gets the admin panel in the menu, on a site that has one', async () => {
