@@ -168,6 +168,23 @@ test('Escape closes a dialog, and keeps the key from the rest of the site', asyn
   assert.deepEqual(changes(page), []);
 });
 
+test('Escape in a search box clears the search first, and keeps the dialog and who was chosen', async () => {
+  const accounts = { accounts: ['ada', 'gm'].map((uid) => ({ uid, name: uid, role: 'User', active: true, sections: [] })) };
+  const page = await openPanel({ hash: '#classes/3', answer: backend((method, path) => (path === '/api/admin/accounts' ? accounts : undefined)) });
+  await page.press('Add learners');
+  await page.choose('ada');
+  const search = page.dialog().querySelector('[id="admin-learners-search"]');
+  const escape = () => page.dialog().dispatchEvent({ type: 'keydown', key: 'Escape', target: search, preventDefault() {}, stopPropagation() {} });
+  search.value = 'gm';
+  search.oninput();
+  escape();
+  assert.equal(search.value, '');
+  assert.equal(page.dialog().querySelectorAll('.ocs__menu-item').length, 2);
+  assert.match(page.dialog().textContent, /1 selected/);
+  escape();
+  assert.ok(page.dialog() === null, 'the dialog is still open');
+});
+
 test('an error is announced as an alert, news is not, and a sign-in that ended tells the header', async () => {
   let status = 500;
   const page = await openPanel({

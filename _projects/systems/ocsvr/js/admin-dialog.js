@@ -75,7 +75,11 @@ export class AdminDialogs {
         if (event.key !== 'Escape') return;
         event.preventDefault();
         event.stopPropagation();
-        dialog.close();
+        const { target } = event;
+        if (target?.type === 'search' && target.value) { // first the search, and what was chosen stays
+          target.value = '';
+          target.oninput?.();
+        } else dialog.close();
       }, { capture: true });
       dialog.addEventListener('close', () => {
         this.#open.delete(dialog);
