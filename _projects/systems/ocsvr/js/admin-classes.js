@@ -242,7 +242,7 @@ export class ClassesTab {
         button('Refresh', '', () => this.#run(() => {}, 'Up to date.', { needsLoad: true })),
         button('Rename', '', () => this.#rename(vrClass), vrClass.name),
         button('Delete', 'alert-red', () => this.#deleteClass(vrClass), vrClass.name)),
-      make('h2', { className: 'ocs__section-title' }, vrClass.name),
+      make('h2', { className: 'ocs__section-title ocs__truncate', title: vrClass.name }, vrClass.name),
       card('Assignments', rows.length ? assign('accent fill') : null, assignments.length
         ? this.#assignments.element
         : hint(rows.length ? 'Nothing is assigned yet. Assign a mission and it shows up in the game for your learners.' : 'Add learners first, then assign a mission.')),

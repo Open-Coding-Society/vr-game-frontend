@@ -170,7 +170,7 @@ export function openDialog({ title, text, fields = [], saveLabel = 'Save', save,
     problem,
     make('div', { className: 'ocs__modal-actions' }, close, submit));
   const dialog = make('dialog', { className: `ocs__modal-card${wide ? ' ocs__modal-card--wide' : ''}`, 'aria-labelledby': 'admin-dialog-title' },
-    make('div', { className: 'ocs__modal-header' }, make('h3', { className: 'ocs__modal-title', id: 'admin-dialog-title' }, title)),
+    make('div', { className: 'ocs__modal-header' }, make('h3', { className: 'ocs__modal-title ocs__truncate', id: 'admin-dialog-title', title }, title)),
     form);
 
   let saving = false;
