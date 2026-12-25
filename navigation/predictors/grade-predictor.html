@@ -443,7 +443,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     async function fetchCurrentUser() {
         try {
-            const response = await fetch(`${pythonURI}/api/user`, fetchOptions ); 
+            const response = await fetch(`${pythonURI}/api/id`, fetchOptions); 
             if (response.ok) {
                 currentUser = await response.json();
                 console.log("Fetched current user:", currentUser);
