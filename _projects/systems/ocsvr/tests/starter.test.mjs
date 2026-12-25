@@ -46,6 +46,14 @@ for (const page of STARTERS) {
   });
 }
 
+// Two starters import it as a namespace and call it with ?., which would hide that it was renamed.
+test("Login's navbar-login.js exports showSignedOut", () => {
+  const callers = STARTERS.filter((page) => read(page).includes('navbarLogin.showSignedOut?.('));
+  assert.equal(callers.length, 2);
+  for (const page of callers) assert.match(read(page), /import \* as navbarLogin from '\{\{ ?site\.baseurl ?\}\}\/assets\/js\/login\/navbar-login\.js'/);
+  assert.ok(exportsOf(read('_projects/systems/login/js/navbar-login.js')).has('showSignedOut'));
+});
+
 test('the modules import only ./ paths to files in the same folder', () => {
   for (const file of readdirSync(new URL(MODULES, root)).filter((name) => name.endsWith('.js'))) {
     for (const [, specifier] of read(`${MODULES}${file}`).matchAll(/\b(?:from|import)\s*\(?\s*['"]([^'"]+)['"]/g)) {
