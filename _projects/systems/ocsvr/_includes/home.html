@@ -9,7 +9,7 @@
       <p class="ocs__lead">{{ home.intro.text | escape }}</p>
       <div class="ocs__links">
         <a class="ocs__btn large accent fill" href="#in-the-game">See what's in the game</a>
-        <a class="ocs__btn large" href="{{ '/login' | relative_url }}">Log in</a>
+        <a class="ocs__btn large" href="{{ '/login' | relative_url }}" data-home-account>Log in</a>
       </div>
     </div>
     {% include projects/ocsvr/home-picture.html picture=home.intro.picture first=true %}
@@ -80,5 +80,19 @@
     </div>
   </section>
 </div>
+
+<script type="module">
+  import { pythonURI, javaURI, fetchOptions, springEnabled } from '{{ site.baseurl }}/assets/js/api/config.js';
+  import { createBackends } from '{{ site.baseurl }}/assets/js/login/backend.js';
+  import { createSession } from '{{ site.baseurl }}/assets/js/login/session.js';
+
+  // Someone who is signed in doesn't need to log in: the button opens their progress.
+  const person = await createSession(createBackends({ pythonURI, javaURI, fetchOptions, springEnabled })).currentUser().catch(() => null);
+  if (person) {
+    const account = document.querySelector('[data-home-account]');
+    account.textContent = 'My progress';
+    account.href = '{{ '/capstone/ocsvr/progress/' | relative_url }}';
+  }
+</script>
 {:/}
 <!-- markdownlint-restore -->
