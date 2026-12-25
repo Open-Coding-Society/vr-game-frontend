@@ -35,7 +35,8 @@ school_year: "2026-2027"
   // OCS VR pages use the team's own backend (vr-backend) and its accounts; see ocsvr-backend.js.
   import { baseurl, pythonURI, javaURI, fetchOptions, springEnabled } from '{{site.baseurl}}/assets/js/api/config.js';
   import { createBackends } from '{{site.baseurl}}/assets/js/login/backend.js';
-  import { showSignedOut } from '{{site.baseurl}}/assets/js/login/navbar-login.js';
+  // A namespace, because a browser may still hold the older file, without showSignedOut, just after a deploy.
+  import * as navbarLogin from '{{site.baseurl}}/assets/js/login/navbar-login.js';
   import { mountVrSignIn } from '{{site.baseurl}}/assets/js/projects/capstone/ocsvr-backend.js';
   import { showAssigned } from '{{site.baseurl}}/assets/js/projects/ocsvr/assigned.js';
   import { missionCards } from '{{site.baseurl}}/assets/js/projects/ocsvr/mission-cards.js';
@@ -96,7 +97,7 @@ school_year: "2026-2027"
     el("vp-assigned").hidden = true;
     el("vp-assigned").replaceChildren();
     el("vp-uid").value = "";
-    showSignedOut(el("loginArea"), baseurl);
+    navbarLogin.showSignedOut?.(el("loginArea"), baseurl);
     el("vp-message").hidden = true;
     // Loaded again, so that the header shows the name too.
     mountVrSignIn(el("vp-signin"), () => window.location.reload(), "Sign in with your OCS VR account, the same one you use in the game, to see your progress.");

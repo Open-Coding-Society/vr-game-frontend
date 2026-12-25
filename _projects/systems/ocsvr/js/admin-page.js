@@ -31,9 +31,9 @@ export async function startAdminPage({ root, flask, baseurl, onSignedOut = () =>
   // Also when a sign-in ends while the panel, or one of its dialogs, is open.
   function showLogin() {
     dialogs.closeAll();
-    onSignedOut();
     root.replaceChildren(make('p', { className: 'ocs__text', role: 'status' },
       'Log in to see the admin panel. ', make('a', { href: `${baseurl}/login` }, 'Log in')));
+    onSignedOut(); // last, so nothing that fails in the header can leave somebody's data on screen
   }
   const api = new AdminApi({ flask, onSignedOut: showLogin });
 

@@ -1,5 +1,4 @@
 // The admin panel's dialogs: they ask for values, save them and say what went wrong.
-import { AdminApiError } from './admin-api.js';
 import { make } from './dom.js';
 
 function control(field) {
@@ -72,7 +71,7 @@ export class AdminDialogs {
       close.addEventListener('click', () => dialog.close());
       // Here, before a shortcut of the whole site can take the key.
       dialog.addEventListener('keydown', (event) => {
-        if (event.key !== 'Escape') return;
+        if (event.key !== 'Escape' || event.isComposing) return; // while composing, Escape belongs to the keyboard
         event.preventDefault();
         event.stopPropagation();
         const { target } = event;
@@ -101,7 +100,7 @@ export class AdminDialogs {
         } catch (error) {
           console.warn(`Admin panel: "${title}" was not saved`, error);
           problem.textContent = error.message;
-          if (error instanceof AdminApiError) refusal = error;
+          if (error.cause) refusal = error; // it came from a request, not from a check in the dialog
           if (!dialog.isConnected) tellPanel(); // left while it was saving
         } finally {
           saving = false;
