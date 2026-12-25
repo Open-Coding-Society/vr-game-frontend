@@ -28,7 +28,14 @@ export class PeoplePicker {
   constructor({ name, people, chosen = [], empty }) {
     this.#people = people;
     this.#chosen = new Set(chosen);
-    this.#search = make('input', { className: 'ocs__input', type: 'search', id: `${name}-search`, oninput: () => this.#draw() });
+    this.#search = make('input', {
+      className: 'ocs__input',
+      type: 'search',
+      id: `${name}-search`,
+      oninput: () => this.#draw(),
+      // Enter in a form's field sends the form, and here it is only the end of a search.
+      onkeydown: (event) => { if (event.key === 'Enter') event.preventDefault(); },
+    });
     this.#list = make('div', { className: 'ocs__menu', role: 'group', 'aria-label': 'People' });
     this.element = make('div', { className: 'ocs__stack' });
     if (!people.length) {
