@@ -157,6 +157,33 @@ test('the learner list is one Tab stop, and the arrow keys, Home and End move in
   assert.deepEqual([key('Enter'), chosen()], [[1, true], ['false', 'false', 'false']]);
 });
 
+test('Escape closes a dialog, and keeps the key from the rest of the site', async () => {
+  const page = await openPanel({ hash: '#classes/3', answer: backend() });
+  await openAssign(page);
+  const event = { type: 'keydown', key: 'Escape', preventDefault() { this.prevented = true; }, stopPropagation() { this.stopped = true; } };
+  page.dialog().dispatchEvent(event);
+  await rest();
+  assert.ok(page.dialog() === null, 'the dialog is still open');
+  assert.deepEqual([event.prevented, event.stopped], [true, true]);
+  assert.deepEqual(changes(page), []);
+});
+
+test('an error is announced as an alert, news is not, and a sign-in that ended tells the header', async () => {
+  let status = 500;
+  const page = await openPanel({
+    hash: '#classes/3', answer: backend((method) => (method === 'DELETE' ? refusal(status, 'No') : undefined), { 3: results(3, { assignments: [assignment(8)] }) }),
+  });
+  await page.press('Refresh');
+  assert.deepEqual([page.toast(), page.alert()], ['Up to date.', '']);
+  await page.press('Delete Unbox the PC');
+  assert.deepEqual([page.toast(), page.alert()], ['No', 'No']);
+  assert.equal(page.signedOut, 0);
+  status = 401;
+  await page.press('Delete Unbox the PC');
+  assert.equal(page.signedOut, 1);
+  assert.match(page.text(), /Log in to see the admin panel/);
+});
+
 test('leaving a dialog that nothing was refused in asks the backend nothing', async () => {
   const page = await openPanel({ hash: '#classes/3', answer: backend() });
   await openAssign(page);
