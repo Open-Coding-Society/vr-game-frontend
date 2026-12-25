@@ -3,8 +3,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { AdminApi } from '../js/admin-api.js';
-import { addedText, assignmentFrom, canJoin, columnTitles, finishedCount, missionGroups } from '../js/admin-classes.js';
-import { sortedRows } from '../js/admin-elements.js';
+import { addedText, assignmentFrom, canJoin, columnTitles, finishedCount, missionGroups } from '../js/classes-model.js';
+import { sortedRows } from '../js/admin-table.js';
 import { matchingPeople } from '../js/admin-people.js';
 import { fromField, scoreText, showTime, statusOf, toField } from '../js/assignment-words.js';
 

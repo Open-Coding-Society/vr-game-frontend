@@ -123,8 +123,10 @@ Admin sees only their own row, as on Flask's page.
 | `pages/admin.md` | The page and its starter |
 | `js/admin-page.js` | Who is signed in, and the tabs |
 | `js/admin-api.js` | The requests, through Login's `Backend` |
-| `js/admin-elements.js` | The table that searches and sorts, and the dialogs |
+| `js/admin-table.js`, `js/admin-dialog.js`, `js/admin-toasts.js` | The table that searches and sorts, the dialogs, and the messages |
 | `js/admin-people.js` | Choosing learners in a dialog |
+| `js/classes-model.js` | The Classes tab's rules, with no DOM and no fetch |
+| `js/dom.js` | Element builders, also used by My Progress |
 | `js/admin-classes.js`, `js/admin-accounts.js`, `js/admin-sections.js`, `js/admin-personas.js` | One tab each |
 | `js/assignment-words.js` | An assignment's status, times and score in words |
 | `js/assigned.js`, `js/mission-cards.js` | "Assigned to you" and the list of missions on My Progress |

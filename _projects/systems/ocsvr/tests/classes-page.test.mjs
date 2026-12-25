@@ -2,7 +2,7 @@
 // page shows when the backend refuses something. Run: node --test _projects/systems/ocsvr/tests/classes-page.test.mjs
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { openPanel, refusal, rest } from './admin-panel-dom.mjs';
+import { document, openPanel, refusal, rest } from './admin-panel-dom.mjs';
 
 const MISSIONS = [{ id: 'setup_pc.unbox', title: 'Unbox the PC', module: 'setup_pc', module_title: 'Set up a PC' }];
 const learner = (uid, results = []) => ({ uid, name: `Learner ${uid}`, active: true, results });
@@ -155,6 +155,103 @@ test('the learner list is one Tab stop, and the arrow keys, Home and End move in
   const chosen = () => rows().map((row) => row.getAttribute('aria-selected'));
   assert.deepEqual([key(' '), chosen()], [[1, true], ['false', 'true', 'false']]);
   assert.deepEqual([key('Enter'), chosen()], [[1, true], ['false', 'false', 'false']]);
+});
+
+test('Escape closes a dialog, and keeps the key from the rest of the site', async () => {
+  const page = await openPanel({ hash: '#classes/3', answer: backend() });
+  await openAssign(page);
+  const event = { type: 'keydown', key: 'Escape', preventDefault() { this.prevented = true; }, stopPropagation() { this.stopped = true; } };
+  page.dialog().dispatchEvent(event);
+  await rest();
+  assert.ok(page.dialog() === null, 'the dialog is still open');
+  assert.deepEqual([event.prevented, event.stopped], [true, true]);
+  assert.deepEqual(changes(page), []);
+});
+
+test('Escape while a character is being composed is left to the keyboard', async () => {
+  const page = await openPanel({ hash: '#classes/3', answer: backend() });
+  await openAssign(page);
+  page.dialog().dispatchEvent({ type: 'keydown', key: 'Escape', isComposing: true, preventDefault() {}, stopPropagation() {} });
+  assert.ok(page.dialog() !== null, 'the dialog closed');
+});
+
+test('an error stays until its close button is pressed, and the list is open before the text is added', async () => {
+  const page = await openPanel({
+    hash: '#classes/3', answer: backend((method) => (method === 'DELETE' ? refusal(500, 'No') : undefined), { 3: results(3, { assignments: [assignment(8)] }) }),
+  });
+  const region = document.querySelector('.ocs__toasts');
+  const list = region.querySelector('[role="alert"]');
+  const append = list.append;
+  let openWhenAdded = null;
+  list.append = function add(...nodes) { openWhenAdded = region.popoverOpen === true; return append.apply(this, nodes); };
+  await page.press('Delete Unbox the PC');
+  assert.equal(openWhenAdded, true);
+  assert.equal(page.alert(), 'No');
+  document.querySelector('[aria-label="Close this message"]').focus();
+  await page.press('Close this message');
+  assert.deepEqual([page.alert(), region.popoverOpen], ['', false]);
+  assert.equal(document.activeElement.id, 'admin-panel');
+});
+
+test('news that leaves by itself gives the focus to the panel only when its close button had it', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { AdminToasts } = await import('../js/admin-toasts.js');
+  let moved = 0;
+  const toasts = new AdminToasts({ onClose: () => { moved += 1; } });
+  document.body.replaceChildren(toasts.element);
+  document.activeElement = document.body;
+  toasts.say('Saved.');
+  t.mock.timers.tick(8000);
+  assert.deepEqual([toasts.element.textContent, moved], ['', 0]);
+  toasts.say('Saved.');
+  toasts.element.querySelector('button').focus();
+  t.mock.timers.tick(8000);
+  assert.deepEqual([toasts.element.textContent, moved], ['', 1]);
+});
+
+test("a header that fails can't leave the last person's data on screen", async () => {
+  let ended = false;
+  const page = await openPanel({
+    hash: '#classes/3', answer: backend(() => (ended ? refusal(401, 'No') : undefined)), onSignedOut: () => { throw new Error('no header'); },
+  });
+  assert.match(page.text(), /Class 3/);
+  ended = true;
+  await page.press('Refresh').catch(() => {});
+  assert.match(page.text(), /Log in to see the admin panel/);
+  assert.doesNotMatch(page.text(), /Class 3/);
+});
+
+test('Escape in a search box clears the search first, and keeps the dialog and who was chosen', async () => {
+  const accounts = { accounts: ['ada', 'gm'].map((uid) => ({ uid, name: uid, role: 'User', active: true, sections: [] })) };
+  const page = await openPanel({ hash: '#classes/3', answer: backend((method, path) => (path === '/api/admin/accounts' ? accounts : undefined)) });
+  await page.press('Add learners');
+  await page.choose('ada');
+  const search = page.dialog().querySelector('[id="admin-learners-search"]');
+  const escape = () => page.dialog().dispatchEvent({ type: 'keydown', key: 'Escape', target: search, preventDefault() {}, stopPropagation() {} });
+  search.value = 'gm';
+  search.oninput();
+  escape();
+  assert.equal(search.value, '');
+  assert.equal(page.dialog().querySelectorAll('.ocs__menu-item').length, 2);
+  assert.match(page.dialog().textContent, /1 selected/);
+  escape();
+  assert.ok(page.dialog() === null, 'the dialog is still open');
+});
+
+test('an error is announced as an alert, news is not, and a sign-in that ended tells the header', async () => {
+  let status = 500;
+  const page = await openPanel({
+    hash: '#classes/3', answer: backend((method) => (method === 'DELETE' ? refusal(status, 'No') : undefined), { 3: results(3, { assignments: [assignment(8)] }) }),
+  });
+  await page.press('Refresh');
+  assert.deepEqual([page.toast(), page.alert()], ['Up to date.', '']);
+  await page.press('Delete Unbox the PC');
+  assert.deepEqual([page.toast(), page.alert()], ['No', 'No']);
+  assert.equal(page.signedOut, 0);
+  status = 401;
+  await page.press('Delete Unbox the PC');
+  assert.equal(page.signedOut, 1);
+  assert.match(page.text(), /Log in to see the admin panel/);
 });
 
 test('leaving a dialog that nothing was refused in asks the backend nothing', async () => {

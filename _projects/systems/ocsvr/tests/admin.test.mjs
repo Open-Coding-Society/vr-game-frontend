@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { filteredAccounts } from '../js/admin-accounts.js';
 import { AdminApi } from '../js/admin-api.js';
-import { matchingRows, sortedRows } from '../js/admin-elements.js';
+import { matchingRows, sortedRows } from '../js/admin-table.js';
 import { personaFields, personaFrom } from '../js/admin-personas.js';
 
 const ACCOUNTS = [

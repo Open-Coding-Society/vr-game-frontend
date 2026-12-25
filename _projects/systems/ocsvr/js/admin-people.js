@@ -1,6 +1,7 @@
 // Choosing people in a dialog: a search box over a list whose rows are chosen by clicking them. The admin panel's Classes tab uses it to
 // add learners to a class and to give an assignment to some of them.
-import { make, matchingRows } from './admin-elements.js';
+import { matchingRows } from './admin-table.js';
+import { make } from './dom.js';
 
 const COLUMNS = Object.freeze([{ text: (person) => person.name }, { text: (person) => person.uid }]);
 const SHOWN = 100; // a longer list is narrowed with the search box

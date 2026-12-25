@@ -1,6 +1,7 @@
 // The admin panel's Sections tab: the course sections an account can belong to. An Admin adds, edits and
 // deletes them; everyone else sees the list.
-import { AdminTable, button, make, openDialog } from './admin-elements.js';
+import { AdminTable } from './admin-table.js';
+import { button, make } from './dom.js';
 
 const fieldsFor = (section = {}) => [
   { name: 'name', label: 'Name', value: section.name, required: true },
@@ -10,12 +11,14 @@ const fieldsFor = (section = {}) => [
 export class SectionsTab {
   #api;
   #run;
+  #dialogs;
   #isAdmin;
   #table;
 
-  constructor({ api, run, isAdmin }) {
+  constructor({ api, run, dialogs, isAdmin }) {
     this.#api = api;
     this.#run = run;
+    this.#dialogs = dialogs;
     this.#isAdmin = isAdmin;
     const columns = [
       { title: 'ID', text: (section) => section.id },
@@ -35,8 +38,7 @@ export class SectionsTab {
   }
 
   #add() {
-    return openDialog({
-      run: this.#run,
+    return this.#dialogs.open({
       title: 'Add new section',
       fields: fieldsFor(),
       save: (values) => this.#api.addSection(values),
@@ -45,8 +47,7 @@ export class SectionsTab {
   }
 
   #edit(section) {
-    return openDialog({
-      run: this.#run,
+    return this.#dialogs.open({
       title: `Edit ${section.abbreviation}`,
       fields: fieldsFor(section),
       save: (values) => this.#api.editSection({ id: section.id, ...values }),

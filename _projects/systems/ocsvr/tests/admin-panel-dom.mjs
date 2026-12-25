@@ -20,6 +20,12 @@ Element.focus = function focus() {
   document.activeElement = this;
   this.onfocus?.(fakeEvent('focus'));
 };
+Element.replaceWith = function replaceWith(node) {
+  this.parentNode.insertBefore(node, this);
+  this.remove();
+};
+Element.showPopover = function showPopover() { this.popoverOpen = true; };
+Element.hidePopover = function hidePopover() { this.popoverOpen = false; };
 Element.showModal = function showModal() { this.open = true; };
 Element.close = function close() {
   if (!this.open) return;
@@ -36,11 +42,14 @@ window.location = {
 };
 
 const { startAdminPage } = await import('../js/admin-page.js');
+console.warn = () => {}; // the panel logs every refusal these tests make
 
 /** Lets the page finish its requests. */
 export async function rest() {
   for (let turn = 0; turn < 5; turn += 1) await settle();
 }
+
+export { document };
 
 export const refusal = (status, message) => Object.assign(new Error(message), { status, body: { message } });
 
@@ -48,7 +57,7 @@ export const refusal = (status, message) => Object.assign(new Error(message), { 
  * Opens the panel at `hash` for a teacher. `answer(method, path, body)` is what the backend says: a value, or an
  * Error to refuse with. Returns ways to use the page, and `calls`, every request as "METHOD /path".
  */
-export async function openPanel({ hash, answer, person = { uid: 'niko', is_teacher: true } }) {
+export async function openPanel({ hash, answer, person = { uid: 'niko', is_teacher: true }, onSignedOut = () => {} }) {
   window.listeners = [];
   address = hash;
   const calls = [];
@@ -65,14 +74,16 @@ export async function openPanel({ hash, answer, person = { uid: 'niko', is_teach
       return said;
     },
   };
-  await startAdminPage({ root, flask, baseurl: '' });
+  const page = { signedOut: 0 };
+  await startAdminPage({ root, flask, baseurl: '', onSignedOut: () => { page.signedOut += 1; onSignedOut(); } });
   await rest();
 
   const all = (tag, within = document.body) => within.querySelectorAll(tag);
-  const page = {
+  Object.assign(page, {
     calls,
     text: () => document.body.textContent,
-    toast: () => root.querySelector('.ocsvr-admin__result')?.textContent ?? '',
+    toast: () => root.querySelector('.ocs__toasts')?.querySelector('.ocs__banner-text')?.textContent ?? '',
+    alert: () => root.querySelector('[role="alert"]')?.querySelector('.ocs__banner-text')?.textContent ?? '',
     dialog: () => all('dialog')[0] ?? null,
     field: (name) => page.dialog().querySelector(`[id="admin-field-${name}"]`),
     headings: () => all('th').map((heading) => heading.textContent),
@@ -92,6 +103,6 @@ export async function openPanel({ hash, answer, person = { uid: 'niko', is_teach
     async choose(uid) {
       page.dialog().querySelectorAll('.ocs__menu-item').find((row) => row.textContent.includes(uid)).click();
     },
-  };
+  });
   return page;
 }

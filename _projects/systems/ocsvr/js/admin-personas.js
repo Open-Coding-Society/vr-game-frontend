@@ -1,6 +1,7 @@
 // The admin panel's Personas tab: the personas students choose from. Anyone signed in can view one; an
 // Admin adds, edits and deletes them.
-import { AdminTable, button, make, openDialog } from './admin-elements.js';
+import { AdminTable } from './admin-table.js';
+import { button, make } from './dom.js';
 
 const CATEGORIES = Object.freeze([
   { value: 'student', label: 'Student' }, { value: 'social', label: 'Social' },
@@ -53,12 +54,14 @@ function shortened(text = '') {
 export class PersonasTab {
   #api;
   #run;
+  #dialogs;
   #isAdmin;
   #table;
 
-  constructor({ api, run, isAdmin }) {
+  constructor({ api, run, dialogs, isAdmin }) {
     this.#api = api;
     this.#run = run;
+    this.#dialogs = dialogs;
     this.#isAdmin = isAdmin;
     this.#table = new AdminTable({
       label: 'personas',
@@ -85,8 +88,7 @@ export class PersonasTab {
   }
 
   #add() {
-    return openDialog({
-      run: this.#run,
+    return this.#dialogs.open({
       title: 'Add new persona',
       fields: personaFields(),
       save: (values) => this.#api.addPersona(personaFrom(values)),
@@ -95,8 +97,7 @@ export class PersonasTab {
   }
 
   #edit(persona) {
-    return openDialog({
-      run: this.#run,
+    return this.#dialogs.open({
       title: `Edit ${persona.alias}`,
       fields: personaFields(persona),
       save: (values) => this.#api.editPersona(persona.id, personaFrom(values)),
@@ -106,7 +107,7 @@ export class PersonasTab {
 
   #buttons(persona) {
     const buttons = make('div', { className: 'ocs__links' },
-      button('View', '', () => openDialog({ title: persona.alias, fields: personaFields(persona) }), persona.alias));
+      button('View', '', () => this.#dialogs.open({ title: persona.alias, fields: personaFields(persona) }), persona.alias));
     if (this.#isAdmin) {
       buttons.append(
         button('Edit', 'accent', () => this.#edit(persona), persona.alias),

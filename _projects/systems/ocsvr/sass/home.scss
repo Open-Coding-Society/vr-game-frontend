@@ -4,7 +4,7 @@
 $home-width: 70rem;
 $home-title: clamp(2rem, calc(1.2rem + 3.4vw), 3.5rem);
 $home-heading: clamp(1.4rem, calc(1.2rem + 0.9vw), 1.9rem);
-$home-side-by-side: 769px; // ocs__split stacks at 768px and below
+$home-side-by-side: $breakpoint-mobile + 1; // ocs__split stacks at $breakpoint-mobile and below
 $home-gap: clamp(2.5rem, calc(2rem + 2.5vw), 4.5rem);
 
 .ocsvr-home {

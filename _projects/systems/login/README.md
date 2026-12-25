@@ -57,7 +57,7 @@ git-ignored, and `make` (or `make dev`) writes them again from here.
 | `pages/guestlogin.md` | `navigation/authentication/guestlogin.md` | `/guestlogin`, sign-in and guest sign-up |
 | `pages/logout.md` | `navigation/authentication/logout.md` | `/logout` |
 | `js/login-page.js` | `assets/js/login/login-page.js` | the `/login` page's script, `startLoginPage` |
-| `js/navbar-login.js` | `assets/js/login/navbar-login.js` | the navbar's signed-in state, `startNavbarLogin`, started by the site header |
+| `js/navbar-login.js` | `assets/js/login/navbar-login.js` | the navbar's signed-in state, `startNavbarLogin`, started by the site header (`adminPanelEnabled` adds the admin panel to a Teacher's or Admin's menu), and `showSignedOut`, for a page whose sign-in ends while it is open |
 | `js/session.js` | `assets/js/login/session.js` | `FlaskSession`, `SpringSession` and `createSession` |
 | `js/backend.js` | `assets/js/login/backend.js` | `Backend`, `BackendError` and `createBackends` |
 | `js/logout.js` | `assets/js/api/logout.js` | `handleLogout` |
