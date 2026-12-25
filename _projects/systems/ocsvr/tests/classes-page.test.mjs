@@ -1,0 +1,187 @@
+// The Classes tab used the way a teacher does: opening classes, filling in dialogs, pressing Back, and what the
+// page shows when the backend refuses something. Run: node --test _projects/systems/ocsvr/tests/classes-page.test.mjs
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { openPanel, refusal, rest } from './admin-panel-dom.mjs';
+
+const MISSIONS = [{ id: 'setup_pc.unbox', title: 'Unbox the PC', module: 'setup_pc', module_title: 'Set up a PC' }];
+const learner = (uid, results = []) => ({ uid, name: `Learner ${uid}`, active: true, results });
+const assignment = (id, more = {}) => ({
+  id, mission_id: 'setup_pc.unbox', title: 'Unbox the PC', note: 'Old note', min_score: 70, due_at: null, whole_class: true, learners: [], ...more,
+});
+const results = (id, { assignments = [], rows = [learner('hop')] } = {}) => ({ class: { id, name: `Class ${id}` }, assignments, rows });
+
+// A backend with classes 2 and 3. `more` answers first; undefined leaves it to this one.
+const backend = (more = () => undefined, classes = {}) => (method, path, body) => {
+  const said = more(method, path, body);
+  if (said !== undefined) return said;
+  const open = /^\/api\/vr\/classes\/(\d+)\/results$/.exec(path);
+  if (open) return classes[open[1]] ?? results(Number(open[1]));
+  if (path === '/api/vr/classes') return { classes: [2, 3].map((id) => ({ id, name: `Class ${id}`, learners: 1, assignments: 0, owner: null })) };
+  if (path === '/api/vr/missions') return { missions: MISSIONS };
+  if (path === '/api/admin/accounts') return { accounts: [] };
+  return {};
+};
+const changes = (page) => page.calls.filter((call) => !call.startsWith('GET'));
+
+async function openAssign(page) {
+  await page.press('Assign a mission');
+  page.field('mission').value = 'setup_pc.unbox';
+  page.field('who').value = 'all';
+}
+
+test('Back closes an open dialog, so it can never save to another class', async () => {
+  const page = await openPanel({ hash: '#classes/2', answer: backend() });
+  await page.go('classes/3');
+  await openAssign(page);
+  assert.ok(page.dialog());
+  await page.go('classes/2');
+  assert.equal(page.dialog(), null);
+  assert.match(page.text(), /Class 2/);
+  assert.deepEqual(changes(page), []);
+});
+
+test('a dialog saves to the class it was opened in, also when the address changes while it saves', async () => {
+  let finish;
+  const page = await openPanel({
+    hash: '#classes/3', answer: backend((method) => (method === 'POST' ? new Promise((resolve) => { finish = resolve; }) : undefined)),
+  });
+  await openAssign(page);
+  page.submit({ wait: false });
+  await page.go('classes/2');
+  finish({});
+  await rest();
+  assert.deepEqual(changes(page), ['POST /api/vr/classes/3/assignments']);
+});
+
+test('learners are added to the class the dialog was opened in, and never to no class', async () => {
+  const accounts = { accounts: [{ uid: 'ada', name: 'Ada', role: 'User', active: true, sections: [] }] };
+  const added = { added: [{ uid: 'ada' }], already: [], refused: [] };
+  const page = await openPanel({
+    hash: '#classes/3', answer: backend((method, path) => (path === '/api/admin/accounts' ? accounts : method === 'POST' ? added : undefined)),
+  });
+  await page.press('Add learners');
+  await page.choose('ada');
+  await page.go('classes');
+  assert.equal(page.dialog(), null);
+  assert.deepEqual(changes(page), []);
+  await page.go('classes/3');
+  await page.press('Add learners');
+  await page.choose('ada');
+  await page.submit();
+  assert.deepEqual(changes(page), ['POST /api/vr/classes/3/learners']);
+  assert.equal(page.toast(), '1 learner is added.');
+});
+
+test('a refused change loads the class again and says why', async () => {
+  let gone = false;
+  const page = await openPanel({
+    hash: '#classes/3',
+    answer: backend((method, path) => {
+      if (method === 'DELETE') { gone = true; return refusal(404, 'Assignment not found'); }
+      return path.endsWith('/results') ? results(3, { assignments: gone ? [] : [assignment(8)] }) : undefined;
+    }),
+  });
+  assert.match(page.text(), /Unbox the PC/);
+  await page.press('Delete Unbox the PC');
+  assert.equal(page.toast(), 'Assignment not found');
+  assert.match(page.text(), /Nothing is assigned yet/);
+});
+
+test('a refused save says why in the dialog, and leaving the dialog loads the class again', async () => {
+  let gone = false;
+  const page = await openPanel({
+    hash: '#classes/3',
+    answer: backend((method, path) => {
+      if (method === 'PUT') { gone = true; return refusal(404, 'Assignment not found'); }
+      return path.endsWith('/results') ? results(3, { assignments: gone ? [] : [assignment(8)] }) : undefined;
+    }),
+  });
+  await page.press('Edit Unbox the PC');
+  await page.submit();
+  assert.match(page.dialog().textContent, /Assignment not found/);
+  await page.press('Cancel', { within: page.dialog() });
+  assert.equal(page.toast(), 'Assignment not found');
+  assert.match(page.text(), /Nothing is assigned yet/);
+});
+
+test('leaving a dialog that nothing was refused in asks the backend nothing', async () => {
+  const page = await openPanel({ hash: '#classes/3', answer: backend() });
+  await openAssign(page);
+  const before = page.calls.length;
+  await page.press('Cancel', { within: page.dialog() });
+  assert.equal(page.calls.length, before);
+});
+
+test('trying again after a part of the learners failed sends only the rest, and counts each once', async () => {
+  const accounts = Array.from({ length: 150 }, (_, index) => ({
+    uid: `s${String(index).padStart(3, '0')}`, name: `S${String(index).padStart(3, '0')}`, role: 'User', active: true, sections: [],
+  }));
+  const batches = [];
+  const page = await openPanel({
+    hash: '#classes/3',
+    answer: backend((method, path, body) => {
+      if (path === '/api/admin/accounts') return { accounts };
+      if (method !== 'POST') return undefined;
+      batches.push(body.uids.length);
+      return batches.length === 2 ? refusal(500, 'The backend answered 500.') : { added: body.uids.map((uid) => ({ uid })), already: [], refused: [] };
+    }),
+  });
+  await page.press('Add learners');
+  await page.press('Select all that match', { within: page.dialog() });
+  await page.submit();
+  assert.match(page.dialog().textContent, /answered 500/);
+  await page.submit();
+  assert.deepEqual(batches, [100, 50, 50]);
+  assert.equal(page.toast(), '150 learners are added.');
+});
+
+test('an assignment nobody has any more can still have its note edited', async () => {
+  const page = await openPanel({
+    hash: '#classes/3', answer: backend(undefined, { 3: results(3, { assignments: [assignment(8, { whole_class: false })] }) }),
+  });
+  assert.match(page.text(), /Nobody now/);
+  await page.press('Edit Unbox the PC');
+  page.field('note').value = 'New note';
+  await page.submit();
+  assert.equal(page.dialog(), null);
+  assert.deepEqual(changes(page), ['PUT /api/vr/assignments/8']);
+  assert.equal(page.toast(), 'Unbox the PC is saved.');
+});
+
+test("the search in one class doesn't carry over to another, and a refresh keeps it", async () => {
+  const classes = { 2: results(2, { rows: [learner('hop'), learner('ada')] }), 3: results(3, { rows: [learner('gm')] }) };
+  const page = await openPanel({ hash: '#classes/2', answer: backend(undefined, classes) });
+  page.search('learners').value = 'hop';
+  await page.press('Refresh');
+  assert.equal(page.search('learners').value, 'hop');
+  assert.match(page.text(), /Showing 1 of 2/);
+  await page.go('classes/3');
+  assert.equal(page.search('learners').value, '');
+  assert.match(page.text(), /Learner gm/);
+});
+
+test('the learner list is hidden until only some learners get the assignment', async () => {
+  const page = await openPanel({ hash: '#classes/3', answer: backend() });
+  await openAssign(page);
+  const listed = () => {
+    for (let element = page.dialog().querySelector('.ocs__menu'); element; element = element.parentNode) if (element.hidden) return false;
+    return true;
+  };
+  assert.equal(listed(), false);
+  page.field('who').value = 'some';
+  page.field('who').onchange();
+  assert.equal(listed(), true);
+  await page.submit();
+  assert.match(page.dialog().textContent, /Choose at least one learner/);
+  await page.choose('hop');
+  await page.submit();
+  assert.deepEqual(changes(page), ['POST /api/vr/classes/3/assignments']);
+});
+
+test('someone who is not a teacher gets no Classes tab, and no class is asked for', async () => {
+  const page = await openPanel({ hash: '#classes/3', answer: backend(() => refusal(403, 'No')), person: { uid: 'hop' } });
+  assert.doesNotMatch(page.text(), /Learners and results/);
+  assert.deepEqual(page.calls.filter((call) => call.includes('/api/vr/')), []);
+  assert.equal(page.toast(), 'Only teachers and admins can open Classes.');
+});

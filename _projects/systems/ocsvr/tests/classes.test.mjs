@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { AdminApi } from '../js/admin-api.js';
-import { addedText, assignmentFrom, canJoin, editedAssignment, finishedCount, missionGroups } from '../js/admin-classes.js';
+import { addedText, assignmentFrom, canJoin, columnTitles, finishedCount, missionGroups } from '../js/admin-classes.js';
 import { sortedRows } from '../js/admin-elements.js';
 import { matchingPeople } from '../js/admin-people.js';
 import { fromField, scoreText, showTime, statusOf, toField } from '../js/assignment-words.js';
@@ -49,7 +49,7 @@ test('an assignment form becomes what vr-backend takes', () => {
 });
 
 test('an edit sends the learners only when they changed', () => {
-  const sends = (assignment, learners) => 'learners' in editedAssignment(assignment, { note: '', learners });
+  const sends = (was, learners) => 'learners' in assignmentFrom({ ...FORM, who: learners ? 'some' : 'all', learners: learners ?? [] }, { was: { due_at: null, ...was } });
   const everyone = { whole_class: true, learners: [] };
   const some = { whole_class: false, learners: ['hop', 'ada'] };
   assert.equal(sends(everyone, null), false);
@@ -58,13 +58,37 @@ test('an edit sends the learners only when they changed', () => {
   assert.equal(sends(some, ['ada']), true);
   assert.equal(sends(some, ['ada', 'gm']), true);
   assert.equal(sends(some, null), true);
+  assert.throws(() => sends(some, []), /at least one learner/);
+  assert.equal(sends({ whole_class: false, learners: [] }, []), false); // nobody has it now, and that isn't changed
+});
+
+test('a due date that was not touched is not sent, so it cannot move', () => {
+  process.env.TZ = 'America/Los_Angeles';
+  // 1:30 in the night the clocks go back happens twice; the field can only say it once.
+  for (const due of ['2026-11-01T08:30:00Z', '2026-11-01T09:30:00Z', '2027-01-15T23:59:42Z', null]) {
+    const was = { due_at: due, whole_class: true, learners: [] };
+    assert.equal('due_at' in assignmentFrom({ ...FORM, due: toField(due) }, { was }), false, String(due));
+  }
+  const was = { due_at: '2027-01-15T23:59:00Z', whole_class: true, learners: [] };
+  assert.equal(assignmentFrom({ ...FORM, due: '' }, { was }).due_at, null);
+});
+
+test('assignments of the same mission get columns that can be told apart', () => {
+  process.env.TZ = 'UTC';
+  const titles = columnTitles([
+    { title: 'Unbox', due_at: null }, { title: 'Power', due_at: null }, { title: 'Unbox', due_at: '2027-01-15T23:59:00Z' }, { title: 'Unbox', due_at: null },
+  ]);
+  assert.equal(titles[0], 'Unbox (no due date), 1');
+  assert.equal(titles[1], 'Power');
+  assert.match(titles[2], /^Unbox \(.*15.*\)$/);
+  assert.equal(titles[3], 'Unbox (no due date), 2');
 });
 
 test('a due date in the past is refused, unless it is the one the assignment already had', () => {
   const now = Date.parse('2027-01-10T12:00:00Z');
   const past = toField('2027-01-09T12:00:00Z');
   assert.throws(() => assignmentFrom({ ...FORM, due: past }, { now }), /already passed/);
-  assert.equal(assignmentFrom({ ...FORM, due: past }, { now, dueBefore: '2027-01-09T12:00:00Z' }).due_at, '2027-01-09T12:00:00Z');
+  assert.equal('due_at' in assignmentFrom({ ...FORM, due: past }, { now, was: { due_at: '2027-01-09T12:00:00Z', whole_class: true, learners: [] } }), false);
   assert.equal(assignmentFrom({ ...FORM, due: toField('2027-01-11T12:00:00Z') }, { now }).due_at, '2027-01-11T12:00:00Z');
 });
 
