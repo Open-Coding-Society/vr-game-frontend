@@ -32,8 +32,9 @@ $control-width: 14rem;
     content: " \2193";
   }
 
-  // The shared panel tone lets the page show through in the default theme.
+  // The shared panel tone lets the page show through in the default theme. This one is solid, and a little
+  // lighter or darker than the card a message lies on.
   .ocs__banner--toast {
-    background-color: var(--panel);
+    background-color: color-mix(in srgb, var(--pref-text-color) 5%, var(--panel));
   }
 }
