@@ -118,7 +118,8 @@ school_year: "2026-2027"
     el("vp-uid").value = "";
     document.getElementById("loginArea")?.replaceChildren("Login"); // the header is filled in only when a page loads
     el("vp-message").hidden = true;
-    mountVrSignIn(el("vp-signin"), start, "Sign in with your OCS VR account, the same one you use in the game, to see your progress.");
+    // Loaded again, so that the header shows the name too.
+    mountVrSignIn(el("vp-signin"), () => window.location.reload(), "Sign in with your OCS VR account, the same one you use in the game, to see your progress.");
   }
 
   let me = null; // the signed-in account
