@@ -92,7 +92,10 @@ school_year: "2026-2027"
     el("vp-assigned").hidden = true;
     el("vp-assigned").replaceChildren();
     el("vp-uid").value = "";
-    document.getElementById("loginArea")?.replaceChildren("Login"); // the header is filled in only when a page loads
+    // The header is filled in only when a page loads.
+    const account = document.getElementById("loginArea");
+    account?.replaceChildren("Login");
+    account?.setAttribute("href", "{{ '/login' | relative_url }}");
     el("vp-message").hidden = true;
     // Loaded again, so that the header shows the name too.
     mountVrSignIn(el("vp-signin"), () => window.location.reload(), "Sign in with your OCS VR account, the same one you use in the game, to see your progress.");
@@ -151,8 +154,8 @@ school_year: "2026-2027"
       }
       me = await idRes.json();
       const isStaff = Boolean(me.is_admin || me.is_teacher);
-      el("vp-staff").hidden = !isStaff;
       await listMissions();
+      el("vp-staff").hidden = !isStaff;
       if (linkedLearner && linkedLearner !== me.uid && isStaff) {
         el("vp-uid").value = linkedLearner;
         await load(linkedLearner, `Progress for ${linkedLearner}`);
