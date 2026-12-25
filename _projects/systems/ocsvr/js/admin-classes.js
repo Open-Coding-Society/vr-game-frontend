@@ -77,6 +77,7 @@ export class ClassesTab {
   #table = null;      // the open class's learner table, kept while its columns stay the same
   #tableKey = '';
   #assignments;
+  #fetching = false;  // while a dialog waits for what it needs first
 
   constructor({ api, run, isAdmin, baseurl }) {
     this.#api = api;
@@ -146,18 +147,22 @@ export class ClassesTab {
   // Something a dialog needs first. The button that asked is off meanwhile, so a second click can't open it twice.
   // Null when it failed, or when the class was left before it came.
   async #fetch(event, get) {
+    if (this.#fetching) return null; // a refresh draws the button again, and the new one isn't off
     const asked = event.currentTarget;
     const askedIn = this.#classId;
+    const stillHere = () => this.#classId === askedIn && this.element.isConnected;
+    this.#fetching = true;
     asked.disabled = true;
     try {
       const answer = await get();
-      return this.#classId === askedIn && this.element.isConnected ? answer : null;
+      return stillHere() ? answer : null;
     } catch (error) {
-      this.#run(() => { throw error; });
+      if (stillHere()) this.#run(() => { throw error; });
       return null;
     } finally {
+      this.#fetching = false;
       asked.disabled = false;
-      asked.focus();
+      if (stillHere()) asked.focus();
     }
   }
 
