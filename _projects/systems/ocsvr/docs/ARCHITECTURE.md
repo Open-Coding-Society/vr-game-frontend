@@ -29,7 +29,9 @@ set of mission ids, and vr-backend is where they meet:
 1. A learner signs in to the game: `POST /api/authenticate` returns a token,
    which the game sends as a Bearer header.
 2. A mission starts and ends: `POST /api/sessions/start`, then
-   `POST /api/sessions/complete` with the score, attempts and time.
+   `POST /api/sessions/complete` with the score, attempts and time. `played_at`
+   and `sent_at` say how long ago it was played, for a score that waited while
+   the headset was offline, and `mode` says story or free play.
 3. The saved game is kept in step with `GET` and `PUT /api/vr/profile`.
 4. The same learner signs in on the site. The browser keeps the token in a
    cookie, so every request uses `fetchOptions` with credentials included.
@@ -38,7 +40,10 @@ set of mission ids, and vr-backend is where they meet:
 6. A teacher assigns a mission on the site, and the game asks
    `GET /api/vr/assignments` what the signed-in learner has. Nothing extra is
    sent when a mission ends: vr-backend works out who is done from the same
-   sessions as in step 2.
+   sessions as in step 2. The game asks after signing in, when its menu opens,
+   once a minute while the menu is open and after each saved result, but never
+   during a mission. Offline it keeps the last list, and a finished mission says
+   "Waiting to send" until vr-backend has the score.
 
 Mission ids come from the game's `data/modules.json`. The site's copy is
 `_projects/systems/capstone/data/ocsvr_infograph.yml`. An id has to be the
