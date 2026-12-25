@@ -5,7 +5,7 @@ import { fakeEvent, installFakeDom, settle } from '../../messages/tests/fake-dom
 
 const { document, window } = installFakeDom();
 const Element = Object.getPrototypeOf(document.createElement('div'));
-const plain = { type: '', name: '', href: '', htmlFor: '', required: false, checked: false, colSpan: 1, rows: 2, min: '', max: '', maxLength: -1, tabIndex: 0, label: '' };
+const plain = { type: '', name: '', href: '', htmlFor: '', required: false, checked: false, colSpan: 1, rows: 2, min: '', max: '', maxLength: -1, tabIndex: 0, label: '', title: '' };
 for (const [name, value] of Object.entries({ ...plain, onclick: null, oninput: null, onchange: null, onkeydown: null, onfocus: null })) {
   Object.defineProperty(Element, name, { value, writable: true, configurable: true });
 }

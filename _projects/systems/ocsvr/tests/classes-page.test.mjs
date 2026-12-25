@@ -152,6 +152,9 @@ test('the learner list is one Tab stop, and the arrow keys, Home and End move in
   assert.deepEqual(key('ArrowDown'), [1, true]);
   assert.deepEqual(stops(), [-1, 0, -1]);
   assert.deepEqual(key('a'), [1, false]);
+  const chosen = () => rows().map((row) => row.getAttribute('aria-selected'));
+  assert.deepEqual([key(' '), chosen()], [[1, true], ['false', 'true', 'false']]);
+  assert.deepEqual([key('Enter'), chosen()], [[1, true], ['false', 'false', 'false']]);
 });
 
 test('leaving a dialog that nothing was refused in asks the backend nothing', async () => {

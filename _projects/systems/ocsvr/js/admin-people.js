@@ -78,9 +78,9 @@ export class PeoplePicker {
   }
 
   #row(person) {
-    const mark = make('span', { className: 'ocs__menu-icon', 'aria-hidden': 'true' });
-    const row = make('button', {
-      type: 'button',
+    const mark = make('b', { className: 'ocs__menu-icon', 'aria-hidden': 'true' });
+    // Not a button: a colour theme puts a box around those.
+    const row = make('div', {
       className: 'ocs__menu-item',
       role: 'option',
       tabIndex: -1,
@@ -100,6 +100,7 @@ export class PeoplePicker {
   }
 
   // Tab goes to one row of the list, the last one used, and the arrow keys, Home and End to the others.
+  // Space or Enter chooses the row.
   #stopAt(row) {
     this.#rows.forEach((other) => { other.tabIndex = other === row ? 0 : -1; });
   }
@@ -107,6 +108,11 @@ export class PeoplePicker {
   #move(event) {
     const last = this.#rows.length - 1;
     const at = this.#rows.indexOf(document.activeElement);
+    if (at >= 0 && (event.key === ' ' || event.key === 'Enter')) {
+      event.preventDefault();
+      this.#rows[at].click();
+      return;
+    }
     const to = { ArrowDown: Math.min(at + 1, last), ArrowUp: Math.max(at - 1, 0), Home: 0, End: last }[event.key];
     if (to === undefined || at < 0) return;
     event.preventDefault(); // the dialog would scroll
