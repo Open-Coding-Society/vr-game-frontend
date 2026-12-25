@@ -12,7 +12,7 @@
         <a class="ocs__btn large" href="{{ '/login' | relative_url }}" data-home-account>Log in</a>
       </div>
     </div>
-    {% include projects/ocsvr/home-picture.html picture=home.intro.picture first=true %}
+    {% include projects/ocsvr/home-picture.html picture=home.intro.picture eager=true %}
   </header>
 
   {% for scene in home.scenes %}

@@ -24,7 +24,7 @@ modes:
 
 scenes:
   - title: "Put a PC together"
-    text: "Choose a motherboard, processor, memory, drive, graphics card and power supply. A part that doesn't fit is turned away. If the power supply is too small the PC won't start, and the monitor tells you why."
+    text: "Choose a motherboard, processor, memory, drive, graphics card and power supply. A part that doesn't fit is turned away. If the power supply is too small the PC won't run, and the game tells you why."
     picture:
       file: part-snaps-in.gif
       still: part-snaps-in-still.jpg
@@ -48,7 +48,7 @@ scenes:
       still: packet-route-still.jpg
       alt: "Packets reach a router, can't use the broken link ahead, and go round through another router to the server"
   - title: "See what you built come to life"
-    text: "Missions earn stars and badges, and your lab fills up as you learn. Finish a chapter of the story and everything you connected switches on at once. This ending was filmed with a sample save."
+    text: "Missions earn stars and badges, and your lab fills up as you learn. Finish the first chapter of the story and everything you connected switches on, one piece at a time. This ending was filmed with a sample save."
     picture:
       file: surprise.gif
       still: surprise-still.jpg
