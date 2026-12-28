@@ -2,7 +2,7 @@
 toc: false
 layout: post
 title: OCS VR, Personal Best
-description: Pick a mission you've finished in OCS VR and see your personal best on it, runs, best score, fastest time and how much you've improved since your first run. Uses the OCS VR Flask backend (vr-backend).
+description: Pick a lesson you've finished in OCS VR and see your personal best on it, runs, best score, fastest time and how much you've improved since your first run. Uses the OCS VR Flask backend (vr-backend).
 permalink: /capstone/ocsvr/personal-best/
 school_year: "2026-2027"
 ---
@@ -16,14 +16,14 @@ school_year: "2026-2027"
   <div class="ocs__card">
     <div class="ocs__badge">OCS VR</div>
     <h2 class="ocs__section-title">Personal Best</h2>
-    <p class="ocs__description">Every time you finish a mission in OCS VR, your score and time are saved. Pick a mission you've finished to see your personal best on it: how many runs you've done, your best score, your fastest time, and how much you've improved since your first run.</p>
+    <p class="ocs__description">Every time you finish a lesson in OCS VR, your score and time are saved. Pick a lesson you've finished to see your personal best on it: how many runs you've done, your best score, your fastest time, and how much you've improved since your first run.</p>
   </div>
 
   <div class="ocs__card" id="pb-message" hidden></div>
 
   <form class="ocs__card" id="pb-form" hidden>
     <div class="ocs__field">
-      <label class="ocs__label" for="pb-mission">Mission</label>
+      <label class="ocs__label" for="pb-mission">Lesson</label>
       <select class="ocs__input" id="pb-mission"></select>
     </div>
   </form>
@@ -111,7 +111,7 @@ school_year: "2026-2027"
     if (!best.runs) {
       pill.textContent = "Not played";
       pill.className = "ocs__status-pill ocs__status-pill--neutral";
-      summary.textContent = "You haven't finished this mission yet.";
+      summary.textContent = "You haven't finished this lesson yet.";
     } else {
       pill.textContent = best.runs === 1 ? "1 run" : `${best.runs} runs`;
       pill.className = "ocs__status-pill " + (best.improvement > 0 ? "ocs__status-pill--good" : "ocs__status-pill--neutral");
@@ -152,7 +152,7 @@ school_year: "2026-2027"
       if (res.status !== 200) return explain(res, body);
       const missions = Array.isArray(body && body.missions) ? body.missions : [];
       if (!missions.length) {
-        return showMessage("You haven't finished any missions yet. Finish one in OCS VR, then come back to see your personal best.");
+        return showMessage("You haven't finished any lessons yet. Finish one in OCS VR, then come back to see your personal best.");
       }
       el("pb-mission").replaceChildren(...missions.map((id) => {
         const option = document.createElement("option");

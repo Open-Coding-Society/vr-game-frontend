@@ -2,7 +2,7 @@
 toc: false
 layout: post
 title: OCS VR, Story Progress Map
-description: Pick a Story chapter and see where you really are in it, Done, Next or Locked, with the missions you've only practised in Free Play marked separately. Uses the OCS VR Flask backend (vr-backend).
+description: Pick a Story chapter and see where you really are in it, Done, Next or Locked, with the lessons you've only practised in Free Play marked separately. Uses the OCS VR Flask backend (vr-backend).
 permalink: /capstone/ocsvr/story-progress/
 school_year: "2026-2027"
 ---
@@ -16,7 +16,7 @@ school_year: "2026-2027"
   <div class="ocs__card">
     <div class="ocs__badge">OCS VR</div>
     <h2 class="ocs__section-title">Story Progress Map</h2>
-    <p class="ocs__description">In OCS VR, Story Mode unlocks missions one at a time, in order, and Free Play lets you play any mission you like. Pick a Story chapter to see where you really are in it: what's Done, what's Next, and what's still Locked. Missions you've only played in Free Play are marked Practised. Practice doesn't count as Story progress and never unlocks the next mission.</p>
+    <p class="ocs__description">In OCS VR, Story Mode unlocks lessons one at a time, in order, and Free Play lets you play any lesson you like. Pick a Story chapter to see where you really are in it: what's Done, what's Next, and what's still Locked. Lessons you've only played in Free Play are marked Practised. Practice doesn't count as Story progress and never unlocks the next lesson.</p>
   </div>
 
   <div class="ocs__card" id="sp-message" hidden></div>
@@ -32,7 +32,7 @@ school_year: "2026-2027"
       </div>
       <div class="ocs__field">
         <span class="ocs__label">Free Play</span>
-        <label><input type="checkbox" id="sp-show-practice" checked> Show missions I've practised in Free Play</label>
+        <label><input type="checkbox" id="sp-show-practice" checked> Show lessons I've practised in Free Play</label>
       </div>
     </div>
   </form>
@@ -51,7 +51,7 @@ school_year: "2026-2027"
     <div class="ocs__table-wrap">
       <table class="ocs__table">
         <thead>
-          <tr><th>#</th><th>Mission</th><th>Story</th><th class="sp-practice-col">Free Play</th></tr>
+          <tr><th>#</th><th>Lesson</th><th>Story</th><th class="sp-practice-col">Free Play</th></tr>
         </thead>
         <tbody id="sp-rows"></tbody>
       </table>
@@ -126,7 +126,7 @@ school_year: "2026-2027"
     const finished = last.total > 0 && last.done === last.total;
     pill.textContent = finished ? "Chapter complete" : `${last.done} of ${last.total}`;
     pill.className = "ocs__status-pill " + (finished ? "ocs__status-pill--good" : "ocs__status-pill--neutral");
-    let summary = `${last.done} of ${last.total} Story missions done`;
+    let summary = `${last.done} of ${last.total} Story lessons done`;
     if (showPractice) summary += `, ${last.practised} practised in Free Play`;
     const next = last.tasks.find((t) => t.state === "next");
     summary += next ? `. Next up: ${missionName(next.mission)}.` : ".";
