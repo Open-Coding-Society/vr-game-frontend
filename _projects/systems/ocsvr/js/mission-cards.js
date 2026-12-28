@@ -1,5 +1,5 @@
-// My Progress's cards, one for each part of the game, from the missions vr-backend has (GET /api/vr/missions).
-// The page fills each row in from the learner's progress, by the mission's id.
+// My Progress's cards, one for each part of the game, from the lessons vr-backend has (GET /api/vr/missions).
+// The page fills each row in from the learner's progress, by the lesson's id.
 import { make } from './dom.js';
 
 const FIELDS = Object.freeze(['best_score', 'best_duration_s', 'attempts']);
@@ -15,6 +15,6 @@ export function missionCards(missions) {
   return [...modules.values()].map((list) => make('div', { className: 'ocs__card' },
     make('h3', { className: 'ocs__section-title' }, list[0].module_title),
     make('div', { className: 'ocs__table-wrap' }, make('table', { className: 'ocs__table' },
-      make('thead', {}, make('tr', {}, ...['Mission', 'Status', 'Best score', 'Best time', 'Attempts'].map((title) => make('th', { scope: 'col' }, title)))),
+      make('thead', {}, make('tr', {}, ...['Lesson', 'Status', 'Best score', 'Best time', 'Attempts'].map((title) => make('th', { scope: 'col' }, title)))),
       make('tbody', {}, ...list.map(row))))));
 }
