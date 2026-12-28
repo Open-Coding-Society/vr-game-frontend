@@ -11,10 +11,13 @@ const OLD = /\b(missions?|adventures?)\b/i;
 // In a script: a word that starts a label, or one after a word that code doesn't put there.
 const OLD_IN_CODE = /\b(Missions?|(a|any|each|every|this|the|assign|story) missions?|adventures?)\b|"missions?"\)/;
 
+// Jake's and Kashyap's own graded pages. Only they change them.
+const NOT_OURS = ['2026-12-14-ocsvr-personal-best.md', '2026-12-14-ocsvr-story-progress.md'];
+
 const lines = (text, old) => text.split('\n').filter((line) => old.test(line));
 const withoutComments = (code) => code.replace(/^\s*(\/\/|\/?\*).*$/gm, '');
 
-for (const name of readdirSync(new URL(POSTS, import.meta.url)).filter((file) => file.includes('ocsvr'))) {
+for (const name of readdirSync(new URL(POSTS, import.meta.url)).filter((file) => file.includes('ocsvr') && !NOT_OURS.includes(file))) {
   test(`${name} says lesson`, () => {
     const page = read(POSTS + name).replace(/<!--[\s\S]*?-->/g, '');
     const scripts = [...page.matchAll(/<script[\s\S]*?<\/script>/g)].map(([script]) => script).join('\n');
