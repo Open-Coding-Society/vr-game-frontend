@@ -30,9 +30,9 @@ export async function showAssigned(card, request) {
     const { assignments } = await request();
     body.replaceWith(assignments.length
       ? make('div', { className: 'ocs__table-wrap' }, make('table', { className: 'ocs__table' },
-        make('thead', {}, make('tr', {}, ...['Mission', 'Class', 'Due', 'Score needed', 'Status', 'Score'].map((title) => make('th', { scope: 'col' }, title)))),
+        make('thead', {}, make('tr', {}, ...['Lesson', 'Class', 'Due', 'Score needed', 'Status', 'Score'].map((title) => make('th', { scope: 'col' }, title)))),
         make('tbody', {}, ...assignments.map(line))))
-      : make('p', { className: 'ocs__text' }, 'Nothing is assigned to you right now. When a teacher assigns a mission, it shows up here and in the game.'));
+      : make('p', { className: 'ocs__text' }, 'Nothing is assigned to you right now. When a teacher assigns a lesson, it shows up here and in the game.'));
   } catch (error) {
     if (error.status === 401 || error.status === 403) {
       card.hidden = true;

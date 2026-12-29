@@ -24,11 +24,11 @@ the game.
 | [vr-game-frontend](https://github.com/Open-Coding-Society/vr-game-frontend) | This site, built with Jekyll from the OCS pages template | vr-backend, from the browser |
 
 The game and the site never talk to each other. They share one account and one
-set of mission ids, and vr-backend is where they meet:
+set of lesson ids, and vr-backend is where they meet:
 
 1. A learner signs in to the game: `POST /api/authenticate` returns a token,
    which the game sends as a Bearer header.
-2. A mission starts and ends: `POST /api/sessions/start`, then
+2. A lesson starts and ends: `POST /api/sessions/start`, then
    `POST /api/sessions/complete` with the score, attempts and time. `played_at`
    and `sent_at` say how long ago it was played, for a score that waited while
    the headset was offline, and `mode` says story or free play.
@@ -36,19 +36,19 @@ set of mission ids, and vr-backend is where they meet:
 4. The same learner signs in on the site. The browser keeps the token in a
    cookie, so every request uses `fetchOptions` with credentials included.
 5. The progress page reads `GET /api/learners/<uid>/progress` and matches each
-   row to a mission by its id, for example `build_network.switch`.
-6. A teacher assigns a mission on the site, and the game asks
+   row to a lesson by its id, for example `build_network.switch`.
+6. A teacher assigns a lesson on the site, and the game asks
    `GET /api/vr/assignments` what the signed-in learner has. Nothing extra is
-   sent when a mission ends: vr-backend works out who is done from the same
+   sent when a lesson ends: vr-backend works out who is done from the same
    sessions as in step 2. The game asks after signing in, when its menu opens,
    once a minute while the menu is open and after each saved result, but never
-   during a mission. Offline it keeps the last list, and a finished mission says
+   during a lesson. Offline it keeps the last list, and a finished lesson says
    "Waiting to send" until vr-backend has the score.
 
-Mission ids come from the game's `data/modules.json`. The site's copy is
+Lesson ids come from the game's `data/modules.json`. The site's copy is
 `_projects/systems/capstone/data/ocsvr_infograph.yml`. An id has to be the
-same in both, or a finished mission shows as not done. That copy has the 12
-missions of the first two modules, for the capstone page. The game has 30. The
+same in both, or a finished lesson shows as not done. That copy has the 12
+lessons of the first two modules, for the capstone page. The game has 30. The
 admin panel and My Progress ask vr-backend for all of them, with
 `GET /api/vr/missions`. My Progress lists them only for someone who is signed in.
 
@@ -69,12 +69,12 @@ the list in its `__init__.py`.
 ## What the guide issue asks for
 
 [vr-game #7](https://github.com/Open-Coding-Society/vr-game/issues/7) asks for
-one thing: a student finishes a mission in the headset, and the score shows up
+one thing: a student finishes a lesson in the headset, and the score shows up
 on the website under the same account. The game sends its scores, vr-backend
 saves them, and the progress page shows them with a lookup for teachers. A run
 on the headset itself is still to be tested.
 
-The issue's table of mission ids is out of date. Use the ids in the game's
+The issue's table of lesson ids is out of date. Use the ids in the game's
 `data/modules.json`: `build_network.switch`, not `build_network.introduce_switch`.
 
 ## Page inventory
@@ -102,7 +102,7 @@ Teachers and Admins find it in the account menu. Its tabs are Classes, Accounts,
 Sections and Personas.
 
 Classes is for Teachers and Admins only, and vr-backend refuses everyone else. A
-teacher makes a class, adds learners, and assigns a mission to all of them or to
+teacher makes a class, adds learners, and assigns a lesson to all of them or to
 some, with a note, a score to reach and a due date. The class then shows each
 learner's status, score and when it was played. A Teacher sees their own classes
 and an Admin sees every class. A class has its own address, `/admin/#classes/3`.
@@ -129,7 +129,7 @@ Admin sees only their own row, as on Flask's page.
 | `js/dom.js` | Element builders, also used by My Progress |
 | `js/admin-classes.js`, `js/admin-accounts.js`, `js/admin-sections.js`, `js/admin-personas.js` | One tab each |
 | `js/assignment-words.js` | An assignment's status, times and score in words |
-| `js/assigned.js`, `js/mission-cards.js` | "Assigned to you" and the list of missions on My Progress |
+| `js/assigned.js`, `js/mission-cards.js` | "Assigned to you" and the list of lessons on My Progress |
 
 ## Home page
 
@@ -153,5 +153,5 @@ bundle exec ruby _projects/systems/ocsvr/tests/test_home.rb
   in `main.py`, an entry for every route in
   `model/dataconfigs/permissions.json`, and a script in `scripts/` that checks
   it. The shared OCS files (`api/user.py`, the Dockerfile) stay as they are.
-- **vr-game:** missions are data in `data/modules.json`, menus are 3D panels,
+- **vr-game:** lessons are data in `data/modules.json`, menus are 3D panels,
   and all nine test suites and the menu run pass before a merge.
