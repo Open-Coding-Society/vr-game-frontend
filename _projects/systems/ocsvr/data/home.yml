@@ -16,9 +16,9 @@ modes:
     alt: "The game's menu, with Free Play, Story Mode and Open World to choose from"
   items:
     - name: "Story Mode"
-      text: "Two chapters of tasks in order. One goes from unboxing a PC to building a network, and the other goes inside the internet."
+      text: "Two chapters of levels in order. One goes from unboxing a PC to building a network, and the other goes inside the internet."
     - name: "Free Play"
-      text: "Any task, any time. Good for practising the one you got wrong."
+      text: "Any level, any time. Good for practising the one you got wrong."
     - name: "Open World"
       text: "An empty desk, every part and every cable. Build what you like, power it on and see whether it works."
 
@@ -48,21 +48,21 @@ scenes:
       still: packet-route-still.jpg
       alt: "Packets reach a router, can't use the broken link ahead, and go round through another router to the server"
   - title: "See what you built come to life"
-    text: "Lessons earn stars and badges, and your lab fills up as you learn. Finish the first chapter of the story and everything you connected switches on, one piece at a time. This ending was filmed with a sample save."
+    text: "Levels earn stars and badges, and your lab fills up as you learn. Finish the first chapter of the story and everything you connected switches on, one piece at a time. This ending was filmed with a sample save."
     picture:
       file: surprise.gif
       still: surprise-still.jpg
       alt: "The story's ending: the lights come on one by one on a switch, a router and four Raspberry Pi computers, then in the whole room"
 
   - title: "Do what your teacher assigned"
-    text: "A teacher makes a class on this site and assigns lessons, with a note, a score to reach and a due date. They show up in the game when you sign in, and the teacher sees your result when you finish."
+    text: "A teacher makes a class on this site and assigns levels, with a note, a score to reach and a due date. They show up in the game when you sign in, and the teacher sees your result when you finish."
     picture:
       file: assigned-missions.jpg
-      alt: "The game's Assigned page with three lessons: one waiting to send, one to do and one done with a score of 90"
+      alt: "The game's Assigned page with three levels: one waiting to send, one to do and one done with a score of 90"
 
 missions:
   title: "What's in the game"
-  text: "There are 30 tasks in six modules. Every one is scored, and each mistake costs points."
+  text: "There are 30 levels in six modules. Every one is scored, and each mistake costs points."
   modules:
     - name: "Set up a pre-built PC"
       tasks: 4
@@ -85,10 +85,10 @@ missions:
 
 progress:
   title: "Your scores are here too"
-  text: "Sign in to the game and to this site with the same account. Each task you finish while signed in is saved with its score, time and tries. My progress also shows what a teacher has assigned to you, and teachers see how their class is doing."
+  text: "Sign in to the game and to this site with the same account. Each level you finish while signed in is saved with its score, time and tries. My progress also shows what a teacher has assigned to you, and teachers see how their class is doing."
   links:
     - title: "My progress"
-      text: "Your assigned lessons, and your best score and time on each one"
+      text: "Your assigned levels, and your best score and time on each one"
       url: /capstone/ocsvr/progress/
     - title: "Personal best"
       text: "How far you've come since your first run"

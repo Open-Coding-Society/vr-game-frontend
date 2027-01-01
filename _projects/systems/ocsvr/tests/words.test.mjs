@@ -11,15 +11,13 @@ const OLD = /\b(missions?|adventures?|lessons?)\b/i;
 // In a script: a word that starts a label, or one after a word that code doesn't put there.
 const OLD_IN_CODE = /\b(Missions?|(a|any|each|every|this|the|assign|story) missions?|adventures?|[Ll]essons?)\b|"missions?"\)/;
 
-// Jake's and Kashyap's own graded pages. Only they change them.
-const NOT_OURS = ['2026-12-14-ocsvr-personal-best.md', '2026-12-14-ocsvr-story-progress.md'];
-// It lists pages of OCS, and those are lessons.
-const OCS_LESSONS = '2026-12-10-ocsvr-unit4-resources.md';
+// Jake's and Kashyap's own graded pages, which only they change, and the list of OCS pages, which are lessons.
+const SKIP = ['2026-12-14-ocsvr-personal-best.md', '2026-12-14-ocsvr-story-progress.md', '2026-12-10-ocsvr-unit4-resources.md'];
 
 const lines = (text, old) => text.split('\n').filter((line) => old.test(line));
 const withoutComments = (code) => code.replace(/^\s*(\/\/|\/?\*).*$/gm, '');
 
-for (const name of readdirSync(new URL(POSTS, import.meta.url)).filter((file) => file.includes('ocsvr') && ![...NOT_OURS, OCS_LESSONS].includes(file))) {
+for (const name of readdirSync(new URL(POSTS, import.meta.url)).filter((file) => file.includes('ocsvr') && !SKIP.includes(file))) {
   test(`${name} says level`, () => {
     const page = read(POSTS + name).replace(/<!--[\s\S]*?-->/g, '');
     const scripts = [...page.matchAll(/<script[\s\S]*?<\/script>/g)].map(([script]) => script).join('\n');
