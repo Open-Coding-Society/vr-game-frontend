@@ -94,7 +94,7 @@ class OcsVrHomeTest < Minitest::Test
 
   def test_the_task_count_in_the_text_matches_the_table
     modules = HOME["missions"]["modules"]
-    assert_includes HOME["missions"]["text"], "#{modules.sum { |entry| entry['tasks'] }} tasks"
+    assert_includes HOME["missions"]["text"], "#{modules.sum { |entry| entry['tasks'] }} levels"
     assert_equal modules.length, @page.css("#in-the-game tbody tr").length
   end
 end

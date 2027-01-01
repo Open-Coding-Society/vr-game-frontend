@@ -116,7 +116,7 @@ export class ClassesTab {
     if (!classes.length) {
       this.element.replaceChildren(make('div', { className: 'ocs__card ocs__stack' },
         make('h2', { className: 'ocs__section-title' }, 'No classes yet'),
-        make('p', { className: 'ocs__text' }, 'Make a class, add your learners, then assign lessons. Learners see them in the game, and their scores show up here.'),
+        make('p', { className: 'ocs__text' }, 'Make a class, add your learners, then assign levels. Learners see them in the game, and their scores show up here.'),
         make('div', { className: 'ocs__links' }, newClass)));
       return;
     }
@@ -166,7 +166,7 @@ export class ClassesTab {
     this.#class = answer;
     const { class: vrClass, assignments, rows } = answer;
     const add = (look) => button('Add learners', look, (event) => this.#addLearners(event));
-    const assign = (look) => button('Assign a lesson', look, (event) => this.#assign(event));
+    const assign = (look) => button('Assign a level', look, (event) => this.#assign(event));
     const card = (title, action, ...body) => make('section', { className: 'ocs__card ocs__stack' },
       make('div', { className: 'ocs__card-header' }, make('h3', { className: 'ocs__section-title' }, title), action), ...body);
     const hint = (text) => make('p', { className: 'ocs__text' }, text);
@@ -186,7 +186,7 @@ export class ClassesTab {
       make('h2', { className: 'ocs__section-title', title: vrClass.name }, make('span', { className: 'ocs__truncate' }, vrClass.name)),
       card('Assignments', rows.length ? assign('accent fill') : null, assignments.length
         ? this.#assignments.element
-        : hint(rows.length ? 'Nothing is assigned yet. Assign a lesson and it shows up in the game for your learners.' : 'Add learners first, then assign a lesson.')),
+        : hint(rows.length ? 'Nothing is assigned yet. Assign a level and it shows up in the game for your learners.' : 'Add learners first, then assign a level.')),
       card('Learners and results', add(rows.length ? 'accent' : 'accent fill'), rows.length
         ? this.#learnerTable(assignments, rows)
         : hint('Nobody is in this class yet. Learners need an OCS VR account, the same one they use in the game.')),
@@ -198,7 +198,7 @@ export class ClassesTab {
       label: 'assignments',
       empty: 'No assignment matches.',
       columns: [
-        { title: 'Lesson', text: (assignment) => assignment.title, show: (assignment) => this.#mission(assignment) },
+        { title: 'Level', text: (assignment) => assignment.title, show: (assignment) => this.#mission(assignment) },
         { title: 'For', text: (assignment) => this.#forWhom(assignment) },
         { title: 'Score needed', text: (assignment) => assignment.min_score, show: (assignment) => String(assignment.min_score || 'Any') },
         { title: 'Due', text: (assignment) => assignment.due_at ?? '', show: (assignment) => showTime(assignment.due_at, 'No due date') },
@@ -364,9 +364,9 @@ export class ClassesTab {
     const classId = this.#class.class.id; // the class the dialog is about, whatever is opened later
     const titles = new Map(missions.map(({ id, title }) => [id, title]));
     await this.#dialogs.open({
-      title: 'Assign a lesson',
+      title: 'Assign a level',
       wide: true,
-      fields: [{ name: 'mission', label: 'Lesson', options: missionGroups(missions) }, ...this.#assignmentFields()],
+      fields: [{ name: 'mission', label: 'Level', options: missionGroups(missions) }, ...this.#assignmentFields()],
       saveLabel: 'Assign',
       save: (values) => this.#api.addAssignment(classId, { mission_id: values.mission, ...assignmentFrom(values) }),
       saved: (values) => this.#run(() => {}, `${titles.get(values.mission)} is assigned.`),

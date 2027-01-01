@@ -43,7 +43,7 @@
     <p class="ocs__lead">{{ home.missions.text | escape }}</p>
     <div class="ocs__table-wrap">
       <table class="ocs__table">
-        <thead><tr><th>Module</th><th>Tasks</th><th>What it covers</th></tr></thead>
+        <thead><tr><th>Module</th><th>Levels</th><th>What it covers</th></tr></thead>
         <tbody>
           {% for module in home.missions.modules %}
           <tr><td><strong>{{ module.name | escape }}</strong></td><td>{{ module.tasks }}</td><td>{{ module.covers | escape }}</td></tr>

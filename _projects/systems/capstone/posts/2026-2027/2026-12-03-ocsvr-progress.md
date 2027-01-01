@@ -3,7 +3,7 @@ toc: false
 layout: opencs
 full_width: true
 title: OCS VR, My Progress
-description: Each OCS VR lesson you finish in the headset or on the laptop, with your best score.
+description: Each OCS VR level you finish in the headset or on the laptop, with your best score.
 permalink: /capstone/ocsvr/progress/
 school_year: "2026-2027"
 ---
@@ -11,7 +11,7 @@ school_year: "2026-2027"
 <!-- markdownlint-disable MD033 -->
 <div class="ocs__container ocs__container--fill ocs__stack">
   <h2 class="ocs__section-title ocs__section-title--page" id="vp-title" aria-level="1">My progress</h2>
-  <p class="ocs__text" id="vp-meta">Sign in with the same OCS account you use in the game. Every lesson you finish is ticked here with your best score.</p>
+  <p class="ocs__text" id="vp-meta">Sign in with the same OCS account you use in the game. Every level you finish is ticked here with your best score.</p>
 
   <div class="ocs__card" id="vp-message" hidden></div>
   <div class="ocs__card" id="vp-signin" hidden></div>
@@ -127,7 +127,7 @@ school_year: "2026-2027"
     const s = progress.summary || {};
     el("vp-title").textContent = label;
     const count = (number, thing) => `${number} ${thing}${number === 1 ? "" : "s"}`;
-    el("vp-meta").textContent = `${count(s.modules_completed ?? 0, "lesson")} finished, ${count(s.sessions_completed ?? 0, "session")} completed.`;
+    el("vp-meta").textContent = `${count(s.modules_completed ?? 0, "level")} finished, ${count(s.sessions_completed ?? 0, "session")} completed.`;
   }
 
   // Every mission the game has, as rows for fill(). Only for someone signed in: without results, a list of
@@ -138,10 +138,10 @@ school_year: "2026-2027"
       el("vp-modules").replaceChildren(...missionCards(missions));
     } catch (error) {
       if (error.status === 401 || error.status === 403) return; // the progress request says why
-      console.warn("OCS VR: could not load the lessons", error);
+      console.warn("OCS VR: could not load the levels", error);
       const text = document.createElement("p");
       text.className = "ocs__text";
-      text.textContent = "Can't load the list of lessons right now. Reload the page to try again.";
+      text.textContent = "Can't load the list of levels right now. Reload the page to try again.";
       el("vp-modules").replaceChildren(text);
     }
   }

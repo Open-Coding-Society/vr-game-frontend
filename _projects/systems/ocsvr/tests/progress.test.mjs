@@ -1,4 +1,4 @@
-// What My Progress shows: the learner's assignments and the cards of lessons.
+// What My Progress shows: the learner's assignments and the cards of levels.
 // Run: node --test _projects/systems/ocsvr/tests/progress.test.mjs
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -38,7 +38,7 @@ test('a guest, or a sign-in that has ended, gets no card', async () => {
   for (const status of [401, 403]) assert.equal((await cardFor(refusal(status, 'No'))).hidden, true, String(status));
 });
 
-test('lessons become one card for each module, with a row the page finds by its id', () => {
+test('levels become one card for each module, with a row the page finds by its id', () => {
   const mission = (id, module) => ({ id: `${module}.${id}`, title: id, description: `About ${id}`, module, module_title: `Module ${module}` });
   const cards = missionCards([mission('a', 'one'), mission('b', 'two'), mission('c', 'one')]);
   assert.deepEqual(cards.map((card) => [card.querySelector('h3').textContent, card.querySelectorAll('[data-mission]').map((row) => row.getAttribute('data-mission'))]),
