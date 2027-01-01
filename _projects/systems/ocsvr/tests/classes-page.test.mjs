@@ -25,7 +25,7 @@ const backend = (more = () => undefined, classes = {}) => (method, path, body) =
 const changes = (page) => page.calls.filter((call) => !call.startsWith('GET'));
 
 async function openAssign(page) {
-  await page.press('Assign a lesson');
+  await page.press('Assign a level');
   page.field('mission').value = 'setup_pc.unbox';
   page.field('who').value = 'all';
 }
@@ -123,7 +123,7 @@ test('a refusal is still acted on when the next try is stopped by the form itsel
   assert.equal(loads(), before + 1);
 });
 
-test('two assignments of one lesson have buttons that say which is which', async () => {
+test('two assignments of one level have buttons that say which is which', async () => {
   const twice = [assignment(8), assignment(9, { due_at: '2027-01-15T12:00:00Z' })];
   const asked = [];
   const page = await openPanel({ hash: '#classes/3', answer: backend(undefined, { 3: results(3, { assignments: twice }) }) });
