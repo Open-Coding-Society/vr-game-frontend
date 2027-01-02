@@ -48,7 +48,7 @@ set of level ids, and vr-backend is where they meet:
 Level ids come from the game's `data/modules.json`. The site's copy is
 `_projects/systems/capstone/data/ocsvr_infograph.yml`. An id has to be the
 same in both, or a finished level shows as not done. That copy has the 12
-levels of the first two modules, for the capstone page. The game has 30. The
+levels of the first two modules, for the capstone page. The game has 32. The
 admin panel and My Progress ask vr-backend for all of them, with
 `GET /api/vr/missions`. My Progress lists them only for someone who is signed in.
 
