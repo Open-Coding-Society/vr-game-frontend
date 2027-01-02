@@ -13,7 +13,7 @@ modes:
   title: "Pick how you want to play"
   picture:
     file: choose-how-to-play.jpg
-    alt: "The game's menu, with Free Play, Story Mode and Open World to choose from"
+    alt: "The game's menu, with Free Play, Story Mode, Open World and Troubleshoot to choose from"
   items:
     - name: "Story Mode"
       text: "Two chapters of levels in order. One goes from unboxing a PC to building a network, and the other goes inside the internet."
@@ -21,6 +21,8 @@ modes:
       text: "Any level, any time. Good for practising the one you got wrong."
     - name: "Open World"
       text: "An empty desk, every part and every cable. Build what you like, power it on and see whether it works."
+    - name: "Troubleshoot"
+      text: "Something worked, and now one thing is secretly broken. Test it, find the fault and fix it against the clock."
 
 scenes:
   - title: "Put a PC together"
@@ -62,7 +64,7 @@ scenes:
 
 missions:
   title: "What's in the game"
-  text: "There are 30 levels in six modules. Every one is scored, and each mistake costs points."
+  text: "There are 32 levels in seven modules. Every one is scored, and each mistake costs points."
   modules:
     - name: "Set up a pre-built PC"
       tasks: 4
@@ -82,6 +84,9 @@ missions:
     - name: "Parallel Computing"
       tasks: 2
       covers: "Fault tolerance and splitting one job across servers"
+    - name: "Troubleshooting"
+      tasks: 2
+      covers: "Finding and fixing a secret fault in a PC and in a network"
 
 progress:
   title: "Your scores are here too"
